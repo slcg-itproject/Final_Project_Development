@@ -63,7 +63,7 @@ foreach($file in Get-ChildItem -LiteralPath $release -Recurse -File | Where-Obje
 $hashes=Get-ChildItem -LiteralPath $release -Recurse -File | ForEach-Object {
     [pscustomobject]@{Path=$_.FullName.Substring($release.Length+1);SHA256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
 }
-[pscustomobject]@{CreatedUtc=[DateTime]::UtcNow.ToString('o');BillServer='10.30.38.5';BillDatabase='BillManagementDB';SharedUserDatabase='User_DB';IncludesBarModule=$true;ContainsCredentials=$false;ContainsLocalTestData=$false;Files=$hashes} |
+[pscustomobject]@{CreatedUtc=[DateTime]::UtcNow.ToString('o');BillServer='10.200.1.205';BillDatabase='BillManagementDB';SharedUserDatabase='User_DB';IncludesBarModule=$true;ContainsCredentials=$false;ContainsLocalTestData=$false;Files=$hashes} |
     ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $release 'manifest.json') -Encoding UTF8
 $archive=$release+'.zip'
 Compress-Archive -LiteralPath $release -DestinationPath $archive -CompressionLevel Optimal

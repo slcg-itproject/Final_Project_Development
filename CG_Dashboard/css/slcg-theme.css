@@ -104,7 +104,7 @@ body.slcg-app #homePlatformTitle {
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--slcg-ink);
-    white-space: nowrap;
+    white-space: normal;
 }
 
 body.slcg-app .navbar-nav {

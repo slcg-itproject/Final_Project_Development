@@ -1,11 +1,11 @@
-﻿<%@ Page Title="Sri Lanka Coast Guard | Sign In" Language="C#" AutoEventWireup="true" CodeBehind="UserLogin.aspx.cs" Inherits="CG_Dashboard.UserLogin" %>
+<%@ Page Title="Sign In | Internal System Management Portal" Language="C#" AutoEventWireup="true" CodeBehind="UserLogin.aspx.cs" Inherits="CG_Dashboard.UserLogin" %>
 <!DOCTYPE html>
 <html lang="en">
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f4f7fa" />
-    <title>Sri Lanka Coast Guard | Bill Management System</title>
+    <title>Sign In | Internal System Management Portal</title>
     <link rel="stylesheet" href="css/user-login.css?v=20261205c" />
     <script src="js/user-login.js?v=20261205c" defer></script>
     <style>
@@ -116,7 +116,7 @@
                 </span>
                 <div>
                     <strong>SRI LANKA COAST GUARD</strong>
-                    <span>BILL MANAGEMENT SYSTEM</span>
+                    <span>INTERNAL SYSTEM MANAGEMENT PORTAL</span>
                 </div>
             </div>
             <a class="topbar-link" href="UserSignup.aspx">New User Registration</a>
@@ -151,6 +151,7 @@
                         </div>
                     </div>
 
+                    <asp:Label ID="lblLoginError" runat="server" Visible="false" role="alert" CssClass="forgot-status-msg" ForeColor="#b91c1c" />
                     <asp:Button ID="Button1" runat="server" Text="Sign In" CssClass="sign-in-button" OnClick="Button1_Click" />
                     <p class="account-help">
                         Need an account? <a href="UserSignup.aspx">Register here</a>
@@ -158,13 +159,13 @@
                         <a href="javascript:void(0);" onclick="openForgotPwdModal();">Forgot Password?</a>
                     </p>
                     <div class="card-divider"></div>
-                    <p class="support-note">For login or permission assistance, please contact your Bar Administrator or SLCG IT.</p>
+                    <p class="support-note">For login or permission assistance, please contact your System Administrator</p>
                 </div>
             </section>
         </main>
 
         <footer class="login-footer">
-            <span>SRI LANKA COAST GUARD &middot; BILL MANAGEMENT SYSTEM</span>
+            <span>SRI LANKA COAST GUARD &middot; INTERNAL SYSTEM MANAGEMENT PORTAL</span>
             <span>v<%= typeof(CG_Dashboard.UserLogin).Assembly.GetName().Version.ToString() %></span>
         </footer>
 

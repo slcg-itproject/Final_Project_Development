@@ -147,6 +147,9 @@
     <Content Include="AccessDenied.aspx" />
     <Content Include="Bill_Document.ashx" />
     <Compile Include="Bill_Document.ashx.cs"><DependentUpon>Bill_Document.ashx</DependentUpon></Compile>
+    <Content Include="SessionDetails.ashx" />
+    <Compile Include="SessionDetails.ashx.cs"><DependentUpon>SessionDetails.ashx</DependentUpon></Compile>
+    <Content Include="js\session-details.js" />
     <Content Include="Bill_HrSearch.ashx" />
     <Compile Include="Bill_HrSearch.ashx.cs"><DependentUpon>Bill_HrSearch.ashx</DependentUpon></Compile>
     <Content Include="Bar_Item_Management.aspx" />

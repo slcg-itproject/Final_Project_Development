@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Member Sign Up - Organisational Management System" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="UserSignup.aspx.cs" Inherits="CG_Dashboard.UserSignup" MaintainScrollPositionOnPostback="true" %>
+﻿<%@ Page Title="New User Registration | Internal System Management Portal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="UserSignup.aspx.cs" Inherits="CG_Dashboard.UserSignup" MaintainScrollPositionOnPostback="true" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         .signup-wrap {

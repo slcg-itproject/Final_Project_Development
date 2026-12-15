@@ -20,10 +20,10 @@ foreach($name in @('CGDash','BillManagement','CGHRMS','OfficersBar')){
     if($entry.Count -ne 1){throw "Missing or duplicate connection: $name"}
     $builder=New-Object System.Data.SqlClient.SqlConnectionStringBuilder($entry[0].connectionString)
     if($builder['Password'] -eq 'CONFIGURE_PRIVATELY'){throw 'A placeholder connection file cannot be bundled.'}
-    if($name -eq 'BillManagement' -and ($builder['Data Source'] -ne '10.30.38.5' -or $builder['Initial Catalog'] -ne 'BillManagementDB' -or $builder['User ID'] -ne 'BillManagementApp')){
+    if($name -eq 'BillManagement' -and ($builder['Data Source'] -ne '10.200.1.205' -or $builder['Initial Catalog'] -ne 'BillManagementDB' -or $builder['User ID'] -ne 'BillManagementApp')){
         throw 'The bill connection does not target the approved production database/account.'
     }
-    if($name -eq 'CGDash' -and ($builder['Data Source'] -ne '10.30.38.5' -or $builder['Initial Catalog'] -ne 'User_DB')){
+    if($name -eq 'CGDash' -and ($builder['Data Source'] -ne '10.200.1.210' -or $builder['Initial Catalog'] -ne 'User_DB')){
         throw 'The shared user connection does not target the approved existing user database.'
     }
     $probe=New-Object System.Data.SqlClient.SqlConnection($entry[0].connectionString)
@@ -72,7 +72,7 @@ its IIS application pool before replacing application files. Start the pool agai
 after deployment. The server must already have IIS/ASP.NET and .NET Framework
 4.7.2 or a compatible runtime. See DEPLOYMENT.txt for the checked installer.
 
-The production database is already prepared on 10.30.38.5. Existing shared users
+The production database is already prepared on 10.200.1.205. Existing shared users
 and permissions are retained. Local test bills, test attachments and database
 backups are NOT included. No existing database records are removed by this ZIP.
 

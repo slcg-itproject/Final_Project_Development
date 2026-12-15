@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Sri Lanka Coast Guard Bill Management System - Home" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Home.aspx.cs" Inherits="CG_Dashboard.Home" %>
+﻿<%@ Page Title="Home | Internal System Management Portal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Home.aspx.cs" Inherits="CG_Dashboard.Home" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="css/home-dashboard.css?v=20261205b" />
@@ -7,13 +7,13 @@
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder3" runat="server">
 <div class="home-shell">
     <div class="home-breadcrumb">
-        <i class="fas fa-compass mr-1"></i> PLATFORM <span>/</span> BILL MANAGEMENT SYSTEM
+        <i class="fas fa-compass mr-1"></i> HOME <span>/</span> INTERNAL SYSTEM MANAGEMENT PORTAL
     </div>
 
     <section class="dashboard-hero">
         <div class="hero-copy">
             <div class="hero-eyebrow">SRI LANKA COAST GUARD</div>
-            <h1 class="mb-0">Bill Management System</h1>
+            <h1 class="mb-0">Internal System Management Portal</h1>
         </div>
         <div class="hero-status">
             <span class="hero-user">
@@ -90,14 +90,14 @@
                 <span class="bar-empty-icon"><i class="fas fa-lock"></i></span>
                 <div>
                     <h5>Speed Access Not Assigned</h5>
-                    <p>Your account does not currently have permission for the Bill Management System. Please contact an administrator to assign the appropriate Bill role.</p>
+                    <p>Your account does not currently have access to any systems. Please contact an administrator to assign the appropriate permissions.</p>
                 </div>
             </div>
         </asp:Panel>
     </div>
 
     <footer class="home-footer">
-        <span>SRI LANKA COAST GUARD &middot; BILL MANAGEMENT SYSTEM</span>
+        <span>SRI LANKA COAST GUARD &middot; INTERNAL SYSTEM MANAGEMENT PORTAL</span>
         <span>v<%= typeof(CG_Dashboard.Home).Assembly.GetName().Version.ToString() %></span>
     </footer>
 </div>

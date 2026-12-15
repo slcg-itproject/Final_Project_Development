@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>Sri Lanka Coast Guard Bill Management System</title>
+    <title>Sri Lanka Coast Guard | Internal System Management Portal</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <asp:PlaceHolder ID="frameworkAssets" runat="server">
@@ -36,7 +36,8 @@
     </asp:PlaceHolder>
 
     <asp:ContentPlaceHolder ID="head" runat="server"></asp:ContentPlaceHolder>
-    <link href="css/slcg-theme.css?v=20261205e" rel="stylesheet" />
+    <link href="css/slcg-theme.css?v=20261214a" rel="stylesheet" />
+    <script src="js/session-details.js?v=20261214a" defer></script>
 </head>
 
 <body id="siteBody" runat="server">
@@ -50,7 +51,7 @@
 
         <a class="navbar-brand slcg-brand mr-auto" href="Home.aspx">
             <span class="slcg-brand-badge" aria-hidden="true"><i class="fas fa-anchor"></i></span>
-            <span id="homePlatformTitle" runat="server" visible="true">SLCG BILL MANAGEMENT SYSTEM</span>
+            <span id="homePlatformTitle" runat="server" visible="true">SLCG INTERNAL SYSTEM MANAGEMENT PORTAL</span>
         </a>
 
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#slcgTopNav" aria-controls="slcgTopNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -211,7 +212,7 @@
         <!-- ================= SIDEBAR ================= -->
         <div id="sidebar-wrapper" class="border-right slcg-sidebar d-none">
             <div class="sidebar-heading text-center py-3 font-weight-bold">
-                <i class="fas fa-wine-glass-alt mr-2"></i>Bar System
+                <i class="fas fa-th-large mr-2"></i>Systems &amp; Administration
                 <p id="demo"></p>
                 <script>
                     var myVar = setInterval(myTimer, 1000);
@@ -402,7 +403,7 @@
 
     <!-- ================= FOOTER ================= -->
     <footer class="slcg-footer text-center py-3">
-        &copy; Sri Lanka Coast Guard &ndash; Bill Management System
+        &copy; Sri Lanka Coast Guard &ndash; <%= PortalDisplayName %>
     </footer>
 
     <asp:PlaceHolder ID="legacyNavigationScripts" runat="server">

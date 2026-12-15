@@ -91,9 +91,19 @@ namespace CG_Dashboard
             var context = HttpContext.Current;
             var nic = Convert.ToString(context == null || context.Session == null ? null : context.Session["NIC_Number"]);
             if (string.IsNullOrWhiteSpace(nic)) return null;
+            var requestSnapshot = context.Items["SLCG_RbacSnapshot"] as Snapshot;
+            if (requestSnapshot != null && string.Equals(requestSnapshot.Nic, nic, StringComparison.OrdinalIgnoreCase))
+                return requestSnapshot;
             var cached = context.Session["SLCG_RbacSnapshot"] as Snapshot;
             if (cached != null && string.Equals(cached.Nic, nic, StringComparison.OrdinalIgnoreCase) &&
-                DateTime.UtcNow - cached.LoadedUtc < TimeSpan.FromSeconds(30)) return cached;
+                DateTime.UtcNow - cached.LoadedUtc < TimeSpan.FromSeconds(30))
+            {
+                context.Items["SLCG_RbacSnapshot"] = cached;
+                return cached;
+            }
+
+            // An unavailable database is tried once per request; expired grants are never reused.
+            context.Items["SLCG_RbacSnapshot"] = new Snapshot { Nic = nic };
 
             var snapshot = new Snapshot { Nic = nic, LoadedUtc = DateTime.UtcNow };
             var foundMember = false;
@@ -145,7 +155,9 @@ WHERE NIC_Number=@nic ORDER BY ISNULL(ModifiedDate,CreatedDate) DESC", connectio
                     }
                 }
             }
-            context.Session["SLCG_RbacSnapshot"] = snapshot;
+            snapshot.LoadedUtc = DateTime.UtcNow;
+            context.Items["SLCG_RbacSnapshot"] = snapshot;
+            if (!context.Session.IsReadOnly) context.Session["SLCG_RbacSnapshot"] = snapshot;
             return snapshot;
         }
 
@@ -166,6 +178,7 @@ WHERE NIC_Number=@nic ORDER BY ISNULL(ModifiedDate,CreatedDate) DESC", connectio
 
         public static void InvalidateCurrentSession()
         {
+            HttpContext.Current?.Items.Remove("SLCG_RbacSnapshot");
             var session = HttpContext.Current == null ? null : HttpContext.Current.Session;
             if (session != null) session.Remove("SLCG_RbacSnapshot");
         }
@@ -328,6 +341,7 @@ WHERE NIC_Number=@nic ORDER BY ISNULL(ModifiedDate,CreatedDate) DESC", connectio
         private static bool ReadOnlyControl(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return false;
+            if (string.Equals(value, "ddlBillPaperSize", StringComparison.OrdinalIgnoreCase)) return true;
             var text = value.ToLowerInvariant();
             if (Regex.IsMatch(text, @"(save|insert|update|delete|remove|submit|approve|reject|activate|deactivate|suspend|issue|create|upload|import|synchroni[sz]e|complete|settle|authorize|assign|transfer|return|dispose|purchase|recover|pay)", RegexOptions.IgnoreCase))
                 return false;

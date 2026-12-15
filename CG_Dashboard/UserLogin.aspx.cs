@@ -13,72 +13,83 @@ namespace CG_Dashboard
     public partial class UserLogin : System.Web.UI.Page
     {
         string strcon = ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString;
-        string Nameforlogin;
         protected void Page_Load(object sender, EventArgs e)
         {
-
+            lblLoginError.Visible = false;
         }
 
         protected void Button1_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(TextBox1.Text) || string.IsNullOrWhiteSpace(TextBox2.Text))
+            {
+                ShowLoginError("Please enter your login ID and password.");
+                return;
+            }
+
             try
             {
-                SqlConnection con = new SqlConnection(strcon);
-                con.Open();
-
-                SqlCommand cmd = new SqlCommand(
-                    "SELECT * FROM Member_Sign_Up WHERE Login_ID=@login AND UPassword=@pwd AND U_Status='Active'",
-                    con);
-
-                cmd.Parameters.AddWithValue("@login", TextBox1.Text.Trim());
-                cmd.Parameters.AddWithValue("@pwd", TextBox2.Text.Trim());
-
-                SqlDataReader dr = cmd.ExecuteReader();
-
-                if (dr.Read())
+                // Release the reader and connection before writing the audit entry or redirecting.
+                using (var con = new SqlConnection(strcon))
+                using (var cmd = new SqlCommand(
+                    "SELECT Login_ID, NIC_Number, User_type, Clearance_level, U_Status, Initials, SurName " +
+                    "FROM dbo.Member_Sign_Up WHERE Login_ID=@login AND UPassword=@pwd AND U_Status='Active'", con))
                 {
-                    string nameForLogin = dr["Name_with_Initials"].ToString();
+                    cmd.CommandTimeout = 5;
+                    cmd.Parameters.AddWithValue("@login", TextBox1.Text.Trim());
+                    cmd.Parameters.AddWithValue("@pwd", TextBox2.Text.Trim());
+                    con.Open();
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        if (!dr.Read())
+                        {
+                            ShowLoginError("Invalid login ID or password, or your account is not active. Please contact SLCG IT for account activation.");
+                            return;
+                        }
 
-                    Session["Login_ID"] = dr["Login_ID"].ToString();
-                    Session["NIC_Number"] = dr["NIC_Number"].ToString();
-                    Session["User_type"] = dr["User_type"].ToString();
-                    Session["Clearance_level"] = dr["Clearance_level"].ToString();
-                    Session["U_Status"] = dr["U_Status"].ToString();
-
-                    string initial, surname;
-                    initial= dr["Initials"].ToString();
-                    surname = dr["SurName"].ToString();
-                    Session["Name_with_Initials"] = initial+" "+ surname;
-
-                    PermissionManager.LogUserActivity(
-                        dr["NIC_Number"].ToString(),
-                        "UserLogin",
-                        $"User {dr["Login_ID"]} signed in ({dr["User_type"]})",
-                        "/UserLogin.aspx",
-                        dr["Login_ID"].ToString());
-
-                    // Set session and redirect server-side to ensure session persists
-                    Response.Redirect("~/Home.aspx", false);
-                    Context.ApplicationInstance.CompleteRequest();
+                        // Do not carry station or permission data over from another account.
+                        Session.Clear();
+                        Session["Login_ID"] = dr["Login_ID"].ToString();
+                        Session["NIC_Number"] = dr["NIC_Number"].ToString();
+                        Session["User_type"] = dr["User_type"].ToString();
+                        Session["Clearance_level"] = dr["Clearance_level"].ToString();
+                        Session["U_Status"] = dr["U_Status"].ToString();
+                        Session["Name_with_Initials"] = dr["Initials"].ToString() + " " + dr["SurName"].ToString();
+                    }
                 }
+
+                AccessControlService.InvalidateCurrentSession();
+                PermissionManager.LogUserActivityInBackground(
+                    Convert.ToString(Session["NIC_Number"]),
+                    "UserLogin",
+                    $"User {Session["Login_ID"]} signed in ({Session["User_type"]})",
+                    "/UserLogin.aspx",
+                    Convert.ToString(Session["Login_ID"]));
+
+                Response.Redirect("~/Home.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Sign-in database failure ({0}): {1}", ex.Number, ex);
+                if (ex.Number == -2)
+                    ShowLoginError("The account database took too long to respond. Please try signing in again.");
+                else if (ex.Number == -1 || ex.Number == 2 || ex.Number == 5 || ex.Number == 53 ||
+                    ex.Number == 64 || ex.Number == 233 || ex.Number == 258 || ex.Number == 10060 || ex.Number == 10061)
+                    ShowLoginError("Cannot connect to the account database. Please check the SLCG network connection or contact SLCG IT.");
                 else
-                {
-                    ClientScript.RegisterStartupScript(
-                        this.GetType(),
-                        "loginFail",
-                        "alert('Invalid credentials or please contact SLCG IT Department for account activation');",
-                        true
-                    );
-                }
-
-                con.Close();
-
-
+                    ShowLoginError("Unable to sign in right now. Please try again or contact SLCG IT if the problem continues.");
             }
             catch (Exception ex)
             {
-
+                System.Diagnostics.Trace.TraceError("Sign-in failed: {0}", ex);
+                ShowLoginError("Unable to sign in right now. Please try again or contact SLCG IT if the problem continues.");
             }
+        }
+
+        private void ShowLoginError(string message)
+        {
+            lblLoginError.Text = Server.HtmlEncode(message);
+            lblLoginError.Visible = true;
         }
 
         private void EnsurePasswordResetRequestsTable(SqlConnection con)

@@ -35,3 +35,7 @@ Run the database and authenticated HTTP checks with:
 `scripts/Build-UsbRelease.ps1` explicitly bundles the private connection file for
 trusted offline transfer. Both write to the ignored `artifacts` directory. The
 private USB ZIP is a local deployment artifact and must never be committed.
+
+Latest shared portal updates include deferred session details, background sign-in auditing
+and contextual Bill/Bar/Kit branding. Kit pages, permissions and database configuration are retained.
+Run `tests/login-http.ps1` with a local SQL instance and an installed Playwright module for isolated login checks.

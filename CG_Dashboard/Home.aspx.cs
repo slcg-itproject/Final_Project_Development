@@ -9,7 +9,7 @@ namespace CG_Dashboard
             get
             {
                 string name = Convert.ToString(Session["Name_with_Initials"]).Trim();
-                return name.Length == 0 ? "Welcome to the Bill Management System" :
+                return name.Length == 0 ? "Welcome to the Internal System Management Portal" :
                     "Welcome, " + Server.HtmlEncode(name);
             }
         }

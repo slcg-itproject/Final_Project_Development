@@ -19,6 +19,24 @@ namespace CG_Dashboard
 
         public string getUserName => username;
 
+        protected string PortalDisplayName
+        {
+            get
+            {
+                var file = System.IO.Path.GetFileName(Request.Path);
+                if (file.StartsWith("Kit_", StringComparison.OrdinalIgnoreCase))
+                    return "Kit Management System";
+                if (file.StartsWith("Bill_", StringComparison.OrdinalIgnoreCase))
+                    return "Bill Management System";
+                if (file.StartsWith("Bar_", StringComparison.OrdinalIgnoreCase) ||
+                    file.Equals("Officers_Bar_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    file.Equals("Officer_Bar_Stock_Authorization.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    file.StartsWith("Stock_Authorization_", StringComparison.OrdinalIgnoreCase))
+                    return "Bar Management System";
+                return "Internal System Management Portal";
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             try
@@ -34,6 +52,7 @@ namespace CG_Dashboard
             legacyNavigationScripts.Visible = true;
             siteBody.Attributes["class"] = isHomePage ? "slcg-app home-dashboard" : "slcg-app";
             homePlatformTitle.Visible = true;
+            homePlatformTitle.InnerText = "SLCG " + PortalDisplayName.ToUpperInvariant();
             homeLinksToggle.Visible = false;
             homeProfile.Visible = false;
 
@@ -68,7 +87,6 @@ namespace CG_Dashboard
                 {
                     userInfoPanel.Visible = true;
                     PopulateUserInfo();
-                    LoadUserStationAndBase();
 
                     if (AccessControlService.IsAdministratorForCurrentUser())
                     {
@@ -133,218 +151,46 @@ namespace CG_Dashboard
         protected override void OnPreRender(EventArgs e)
         {
             base.OnPreRender(e);
-            UpdatePendingRegistrationBadge();
+            PrepareSessionDetails();
             AccessControlService.EnforceActions(Page);
         }
 
-        private sealed class NotifSummaryCache
+        private void PrepareSessionDetails()
         {
-            public DateTime LoadedUtc;
-            public string Nic;
-            public bool CanViewReg;
-            public bool CanViewPwd;
-            public bool CanViewBill;
-            public int PendingRegCount;
-            public int PendingPwdCount;
-            public int PendingBillCount;
-            public System.Collections.Generic.List<string> RegNames;
-            public System.Collections.Generic.List<string> PwdNames;
-            public System.Collections.Generic.List<string> BillNames;
-        }
-
-        private void UpdatePendingRegistrationBadge()
-        {
-            try
+            if (Session?["NIC_Number"] == null || !AccessControlService.HasAccess("Home.aspx"))
             {
-                string nic = Session?["NIC_Number"] as string;
-                bool isAuthed = !string.IsNullOrWhiteSpace(nic);
-                if (!isAuthed)
-                {
-                    if (liNotifications != null) liNotifications.Visible = false;
-                    return;
-                }
-
-                bool canViewReg = (lnkNotifRegRequests != null && lnkNotifRegRequests.Visible) ||
-                                  (lnkMemberManagement != null && lnkMemberManagement.Visible) ||
-                                  AccessControlService.IsAdministratorForCurrentUser();
-                bool canViewPwd = (lnkNotifPwdRequests != null && lnkNotifPwdRequests.Visible) ||
-                                  (lnkPasswordManagement != null && lnkPasswordManagement.Visible) ||
-                                  AccessControlService.IsAdministratorForCurrentUser();
-                bool canViewBillApproval = (lnkNotifBillApprovals != null && lnkNotifBillApprovals.Visible) ||
-                                           (lnkBillApproval != null && lnkBillApproval.Visible) ||
-                                           AccessControlService.IsAdministratorForCurrentUser();
-
-                var cache = Session?["SLCG_NotifSummaryCache"] as NotifSummaryCache;
-                bool cacheHit = cache != null &&
-                                string.Equals(cache.Nic, nic, StringComparison.OrdinalIgnoreCase) &&
-                                cache.CanViewReg == canViewReg &&
-                                cache.CanViewPwd == canViewPwd &&
-                                cache.CanViewBill == canViewBillApproval &&
-                                DateTime.UtcNow - cache.LoadedUtc < TimeSpan.FromSeconds(30);
-
-                int pendingRegCount = 0;
-                int pendingPwdCount = 0;
-                int pendingBillCount = 0;
-                var regNames = new System.Collections.Generic.List<string>();
-                var pwdNames = new System.Collections.Generic.List<string>();
-                var billNames = new System.Collections.Generic.List<string>();
-
-                if (cacheHit)
-                {
-                    pendingRegCount = cache.PendingRegCount;
-                    pendingPwdCount = cache.PendingPwdCount;
-                    pendingBillCount = cache.PendingBillCount;
-                    regNames = cache.RegNames;
-                    pwdNames = cache.PwdNames;
-                    billNames = cache.BillNames;
-                }
-                else
-                {
-                    if (canViewReg || canViewPwd)
-                    {
-                        using (var conn = GetCGDashboardConnection())
-                        {
-                            conn.Open();
-                            if (canViewReg)
-                            {
-                                using (var cmd = new SqlCommand("SELECT COUNT(1) FROM dbo.Member_Sign_Up WHERE LTRIM(RTRIM(ISNULL(U_Status, ''))) = 'Pending'", conn))
-                                {
-                                    pendingRegCount = Convert.ToInt32(cmd.ExecuteScalar());
-                                }
-                                if (pendingRegCount > 0)
-                                {
-                                    using (var listCmd = new SqlCommand(
-                                        "SELECT TOP 3 COALESCE(NULLIF(LTRIM(RTRIM(Initials + ' ' + SurName)), ''), NIC_Number) + ' (' + ISNULL(NULLIF(NAVY_Official_Number,''), NIC_Number) + ')' FROM dbo.Member_Sign_Up WHERE LTRIM(RTRIM(ISNULL(U_Status, ''))) = 'Pending' ORDER BY Name_with_Initials", conn))
-                                    using (var rdr = listCmd.ExecuteReader())
-                                    {
-                                        while (rdr.Read()) regNames.Add(Server.HtmlEncode(Convert.ToString(rdr[0])));
-                                    }
-                                }
-                            }
-                            if (canViewPwd)
-                            {
-                                using (var cmd = new SqlCommand(
-                                    "IF OBJECT_ID('dbo.PasswordResetRequests','U') IS NOT NULL SELECT COUNT(1) FROM dbo.PasswordResetRequests WHERE RequestStatus = 'Pending' ELSE SELECT 0", conn))
-                                {
-                                    pendingPwdCount = Convert.ToInt32(cmd.ExecuteScalar());
-                                }
-                                if (pendingPwdCount > 0)
-                                {
-                                    using (var listCmd = new SqlCommand(
-                                        "SELECT TOP 3 ISNULL(NULLIF(FullName,''), NIC_Number) + ' (' + ISNULL(NULLIF(OfficialNumber,''), NIC_Number) + ')' FROM dbo.PasswordResetRequests WHERE RequestStatus = 'Pending' ORDER BY RequestedDate DESC", conn))
-                                    using (var rdr = listCmd.ExecuteReader())
-                                    {
-                                        while (rdr.Read()) pwdNames.Add(Server.HtmlEncode(Convert.ToString(rdr[0])));
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (canViewBillApproval)
-                    {
-                        try
-                        {
-                            using (var billConn = BillDatabase.CreateConnection())
-                            {
-                                billConn.Open();
-                                using (var cmd = new SqlCommand(
-                                    "IF OBJECT_ID('dbo.Bill_Payment_Headers','U') IS NOT NULL SELECT COUNT(1) FROM dbo.Bill_Payment_Headers WHERE ISNULL(ApprovalStatus, N'Pending') = N'Pending' ELSE SELECT 0", billConn))
-                                {
-                                    pendingBillCount = Convert.ToInt32(cmd.ExecuteScalar());
-                                }
-                                if (pendingBillCount > 0)
-                                {
-                                    using (var listCmd = new SqlCommand(@"
-SELECT TOP 3
-    N'#' + CONVERT(NVARCHAR(10), h.PaymentBatchID) + N' ' + t.TypeName + N' (' + s.SubCategoryName + N')' +
-    CASE WHEN NULLIF(LTRIM(RTRIM(h.MasterInvoiceNo)), N'') IS NOT NULL THEN N' - Inv ' + h.MasterInvoiceNo ELSE N'' END
-FROM dbo.Bill_Payment_Headers h
-INNER JOIN dbo.Bill_Types t ON h.BillTypeID = t.BillTypeID
-INNER JOIN dbo.Bill_SubCategories s ON h.SubCategoryID = s.SubCategoryID
-WHERE ISNULL(h.ApprovalStatus, N'Pending') = N'Pending'
-ORDER BY h.PaymentBatchID DESC", billConn))
-                                    using (var rdr = listCmd.ExecuteReader())
-                                    {
-                                        while (rdr.Read()) billNames.Add(Server.HtmlEncode(Convert.ToString(rdr[0])));
-                                    }
-                                }
-                            }
-                        }
-                        catch { }
-                    }
-
-                    if (Session != null)
-                    {
-                        Session["SLCG_NotifSummaryCache"] = new NotifSummaryCache
-                        {
-                            LoadedUtc = DateTime.UtcNow,
-                            Nic = nic,
-                            CanViewReg = canViewReg,
-                            CanViewPwd = canViewPwd,
-                            CanViewBill = canViewBillApproval,
-                            PendingRegCount = pendingRegCount,
-                            PendingPwdCount = pendingPwdCount,
-                            PendingBillCount = pendingBillCount,
-                            RegNames = regNames,
-                            PwdNames = pwdNames,
-                            BillNames = billNames
-                        };
-                    }
-                }
-
-                if (lnkMemberManagement != null && lnkMemberManagement.Visible)
-                {
-                    lnkMemberManagement.InnerHtml = pendingRegCount > 0
-                        ? "<i class=\"fas fa-users-cog\"></i> &#x25B8; User Registration Requests " +
-                          $"<span class=\"badge badge-warning bg-warning text-dark ml-2\">{pendingRegCount} Pending</span>"
-                        : "<i class=\"fas fa-users-cog\"></i> &#x25B8; User Registration Requests";
-                }
-
-                if (lnkPasswordManagement != null && lnkPasswordManagement.Visible)
-                {
-                    lnkPasswordManagement.InnerHtml = pendingPwdCount > 0
-                        ? "<i class=\"fas fa-key\"></i> &#x25B8; Password Management " +
-                          $"<span class=\"badge badge-warning bg-warning text-dark ml-2\">{pendingPwdCount} Pending</span>"
-                        : "<i class=\"fas fa-key\"></i> &#x25B8; Password Management";
-                }
-
-                if (lnkBillApproval != null && lnkBillApproval.Visible)
-                {
-                    lnkBillApproval.InnerHtml = pendingBillCount > 0
-                        ? "<i class=\"fas fa-check-double me-1\"></i> &#x25B8; Grant Bill Approval " +
-                          $"<span class=\"badge badge-warning bg-warning text-dark ml-2\">{pendingBillCount} Pending</span>"
-                        : "<i class=\"fas fa-check-double me-1\"></i> &#x25B8; Grant Bill Approval";
-                }
-
-                if (liNotifications != null)
-                {
-                    liNotifications.Visible = canViewReg || canViewPwd || canViewBillApproval;
-                    if (lnkNotifRegRequests != null) lnkNotifRegRequests.Visible = canViewReg;
-                    if (lnkNotifPwdRequests != null) lnkNotifPwdRequests.Visible = canViewPwd;
-                    if (lnkNotifBillApprovals != null) lnkNotifBillApprovals.Visible = canViewBillApproval;
-                    if (lblNotifRegCount != null) lblNotifRegCount.Text = pendingRegCount + " Pending";
-                    if (lblNotifPwdCount != null) lblNotifPwdCount.Text = pendingPwdCount + " Pending";
-                    if (lblNotifBillCount != null) lblNotifBillCount.Text = pendingBillCount + " Pending";
-                    if (lblNotifRegPreview != null)
-                        lblNotifRegPreview.Text = pendingRegCount == 0 ? "No pending registration requests."
-                            : string.Join("<br/>", regNames) + (pendingRegCount > 3 ? $"<br/>+{pendingRegCount - 3} more — Click to review" : " — Click to review");
-                    if (lblNotifPwdPreview != null)
-                        lblNotifPwdPreview.Text = pendingPwdCount == 0 ? "No pending password requests."
-                            : string.Join("<br/>", pwdNames) + (pendingPwdCount > 3 ? $"<br/>+{pendingPwdCount - 3} more — Click to manage" : " — Click to manage");
-                    if (lblNotifBillPreview != null)
-                        lblNotifBillPreview.Text = pendingBillCount == 0 ? "No pending bill payments."
-                            : string.Join("<br/>", billNames) + (pendingBillCount > 3 ? $"<br/>+{pendingBillCount - 3} more — Click to review" : " — Click to review");
-
-                    int total = (canViewReg ? pendingRegCount : 0) + (canViewPwd ? pendingPwdCount : 0) + (canViewBillApproval ? pendingBillCount : 0);
-                    if (lblNotifTotalBadge != null)
-                    {
-                        lblNotifTotalBadge.Text = total.ToString();
-                        lblNotifTotalBadge.Visible = total > 0;
-                    }
-                }
+                liNotifications.Visible = false;
+                return;
             }
-            catch { }
+
+            // Optional databases are loaded after the dashboard has rendered.
+            userInfoPanel.Attributes["data-session-details-url"] = ResolveUrl("~/SessionDetails.ashx");
+            Label14.Text = "Loading...";
+            Label16.Text = "Loading...";
+            Label14.Attributes["data-session-station"] = "true";
+            Label16.Attributes["data-session-base"] = "true";
+
+            bool registrations = AccessControlService.HasAccess("Member_Management.aspx");
+            bool passwords = AccessControlService.HasAccess("Password_Management.aspx");
+            bool bills = AccessControlService.HasAccess("Bill_Approval.aspx");
+            liNotifications.Visible = registrations || passwords || bills;
+            lnkNotifRegRequests.Visible = registrations;
+            lnkNotifPwdRequests.Visible = passwords;
+            lnkNotifBillApprovals.Visible = bills;
+            lblNotifTotalBadge.Visible = true;
+            lblNotifTotalBadge.Style["display"] = "none";
+            lblNotifTotalBadge.Attributes["data-pending-total"] = "true";
+            lblNotifRegCount.Attributes["data-pending-count"] = "Registrations";
+            lblNotifPwdCount.Attributes["data-pending-count"] = "Passwords";
+            lblNotifBillCount.Attributes["data-pending-count"] = "Bills";
+            lblNotifRegPreview.Attributes["data-pending-preview"] = "Registrations";
+            lblNotifPwdPreview.Attributes["data-pending-preview"] = "Passwords";
+            lblNotifBillPreview.Attributes["data-pending-preview"] = "Bills";
+            lblNotifRegCount.Text = lblNotifPwdCount.Text = lblNotifBillCount.Text = "Loading...";
+            lblNotifRegPreview.Text = lblNotifPwdPreview.Text = lblNotifBillPreview.Text = "Loading requests...";
+            lnkMemberManagement.Attributes["data-pending-menu"] = "Registrations";
+            lnkPasswordManagement.Attributes["data-pending-menu"] = "Passwords";
+            lnkBillApproval.Attributes["data-pending-menu"] = "Bills";
         }
 
         private void FilterSidebarLinks()
@@ -436,65 +282,6 @@ ORDER BY h.PaymentBatchID DESC", billConn))
         private bool CanPerformActionsForCurrentUserLocal(string href)
         {
             return AccessControlService.HasActions(href);
-        }
-
-        private void LoadUserStationAndBase()
-        {
-            try
-            {
-                if (Session["NIC_Number"] != null && !string.IsNullOrEmpty(Session["NIC_Number"].ToString()))
-                {
-                    string cachedStation = Session["Station"] as string;
-                    string cachedBase = Session["BASE"] as string;
-                    if (Session["HRMS_StationLoaded"] is bool loaded && loaded)
-                    {
-                        Label14.Text = string.IsNullOrWhiteSpace(cachedStation) ? "Not Assigned" : cachedStation;
-                        Label16.Text = string.IsNullOrWhiteSpace(cachedBase) ? "Not Assigned" : cachedBase;
-                        return;
-                    }
-
-                    string nationalId = Session["NIC_Number"].ToString();
-                    Label14.Text = "Not Assigned";
-                    Label16.Text = "Not Assigned";
-                    Session["HRMS_StationLoaded"] = true;
-
-                    var cb = new SqlConnectionStringBuilder(PCGHRMS);
-                    if (cb.ConnectTimeout > 3 || cb.ConnectTimeout == 15) cb.ConnectTimeout = 3;
-                    using (SqlConnection conn = new SqlConnection(cb.ConnectionString))
-                    using (SqlCommand cmd = new SqlCommand("SELECT TOP 1 [Station], [BASE] FROM [dbo].[SLCG_Person] WHERE [NATIONAL_ID] = @NationalId", conn))
-                    {
-                        cmd.CommandTimeout = 3;
-                        cmd.Parameters.AddWithValue("@NationalId", nationalId);
-                        conn.Open();
-                        using (var reader = cmd.ExecuteReader())
-                        {
-                            if (reader.Read())
-                            {
-                                if (reader["Station"] != DBNull.Value && !string.IsNullOrEmpty(reader["Station"].ToString()))
-                                {
-                                    Label14.Text = reader["Station"].ToString();
-                                    Session["Station"] = reader["Station"].ToString();
-                                }
-                                if (reader["BASE"] != DBNull.Value && !string.IsNullOrEmpty(reader["BASE"].ToString()))
-                                {
-                                    Label16.Text = reader["BASE"].ToString();
-                                    Session["BASE"] = reader["BASE"].ToString();
-                                }
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    Label14.Text = "NIC Not Found";
-                    Label16.Text = "NIC Not Found";
-                }
-            }
-            catch
-            {
-                Label14.Text = "Not Assigned";
-                Label16.Text = "Not Assigned";
-            }
         }
 
         private void SetDefaultNavbarVisibility()

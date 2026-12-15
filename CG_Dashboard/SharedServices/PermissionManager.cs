@@ -406,6 +406,24 @@ namespace CG_Dashboard
             return AccessControlService.NormalizeUrl(href);
         }
 
+        public static void LogUserActivityInBackground(string targetLoginOrNic, string actionType, string details, string pageUrl, string performedBy)
+        {
+            // Capture all values on the request thread; the worker must not use the session.
+            var actor = string.IsNullOrWhiteSpace(performedBy) ? "system" : performedBy;
+            try
+            {
+                System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(cancellation =>
+                {
+                    if (!cancellation.IsCancellationRequested)
+                        LogUserActivity(targetLoginOrNic, actionType, details, pageUrl, actor);
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Unable to queue activity audit: {0}", ex);
+            }
+        }
+
         public static void LogUserActivity(string targetLoginOrNic, string actionType, string details, string pageUrl = null, string performedBy = null)
         {
             try
