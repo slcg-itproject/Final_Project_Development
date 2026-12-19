@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Net.Sockets;
 using System.Web;
+using System.Web.Caching;
 
 namespace CG_Dashboard
 {
@@ -63,6 +66,203 @@ namespace CG_Dashboard
             return new SqlConnection(connStr);
         }
 
+        public sealed class HrmsPersonSummary
+        {
+            public string NationalId { get; set; }
+            public string OfficialNoNavy { get; set; }
+            public string OcgnSlcgNumber { get; set; }
+            public string NameInitial { get; set; }
+            public string NameSurname { get; set; }
+            public string FullName { get; set; }
+            public string RankRate { get; set; }
+            public string Station { get; set; }
+
+            public string CombinedOfficialNo
+            {
+                get
+                {
+                    string offNo = !string.IsNullOrEmpty(OfficialNoNavy) ? OfficialNoNavy : OcgnSlcgNumber;
+                    if (!string.IsNullOrEmpty(OfficialNoNavy) && !string.IsNullOrEmpty(OcgnSlcgNumber) &&
+                        !OfficialNoNavy.Equals(OcgnSlcgNumber, StringComparison.OrdinalIgnoreCase))
+                    {
+                        offNo = $"{OfficialNoNavy} ({OcgnSlcgNumber})";
+                    }
+                    return offNo ?? string.Empty;
+                }
+            }
+
+            public string DisplayName
+            {
+                get
+                {
+                    string initName = $"{NameInitial} {NameSurname}".Trim();
+                    return !string.IsNullOrEmpty(initName) ? initName : (FullName ?? string.Empty);
+                }
+            }
+        }
+
+        public static bool IsHrmsTcpReachable(int timeoutMs = 500)
+        {
+            string raw = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+
+            const string cacheKey = "CGHRMS.TcpReachable";
+            object cached = HttpRuntime.Cache[cacheKey];
+            if (cached is bool reachableCached) return reachableCached;
+
+            bool reachable = ProbeSqlServerTcp(raw, timeoutMs);
+            HttpRuntime.Cache.Insert(
+                cacheKey,
+                reachable,
+                null,
+                DateTime.UtcNow.AddSeconds(60),
+                Cache.NoSlidingExpiration);
+            return reachable;
+        }
+
+        private static bool ProbeSqlServerTcp(string connectionString, int timeoutMs)
+        {
+            try
+            {
+                var cb = new SqlConnectionStringBuilder(connectionString);
+                string ds = (cb.DataSource ?? string.Empty).Trim();
+                if (string.IsNullOrEmpty(ds)) return false;
+
+                if (ds.StartsWith("np:", StringComparison.OrdinalIgnoreCase) ||
+                    ds.StartsWith("lpc:", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                if (ds.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
+                    ds = ds.Substring(4).Trim();
+
+                // Named instances (e.g. .\SQLSERVER or server\SQLEXPRESS) without an explicit port use SQL Browser / local pipes.
+                int commaIdx = ds.IndexOf(',');
+                if (ds.IndexOf('\\') >= 0 && commaIdx < 0)
+                    return true;
+
+                string host = ds;
+                int port = 1433;
+                if (commaIdx >= 0)
+                {
+                    host = ds.Substring(0, commaIdx).Trim();
+                    int parsedPort;
+                    if (int.TryParse(ds.Substring(commaIdx + 1).Trim(), out parsedPort) && parsedPort > 0)
+                        port = parsedPort;
+                }
+
+                if (host == "." || host.Equals("(local)", StringComparison.OrdinalIgnoreCase))
+                    host = "127.0.0.1";
+
+                using (var client = new TcpClient())
+                {
+                    var ar = client.BeginConnect(host, port, null, null);
+                    bool signaled = ar.AsyncWaitHandle.WaitOne(timeoutMs);
+                    if (!signaled) return false;
+                    client.EndConnect(ar);
+                    return client.Connected;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static string GetHrmsConnectionString(int connectTimeoutSeconds = 3)
+        {
+            string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            if (string.IsNullOrWhiteSpace(hrmsConnStr)) return null;
+            if (!IsHrmsTcpReachable(Math.Min(connectTimeoutSeconds * 250, 500))) return null;
+
+            var cb = new SqlConnectionStringBuilder(hrmsConnStr);
+            if (cb.ConnectTimeout > connectTimeoutSeconds || cb.ConnectTimeout == 15)
+                cb.ConnectTimeout = connectTimeoutSeconds;
+            return cb.ConnectionString;
+        }
+
+        public static SqlConnection GetHrmsConnection(int connectTimeoutSeconds = 3)
+        {
+            string cs = GetHrmsConnectionString(connectTimeoutSeconds);
+            if (string.IsNullOrWhiteSpace(cs))
+                throw new InvalidOperationException("Connection string 'CGHRMS' is not configured.");
+            return new SqlConnection(cs);
+        }
+
+        public static Dictionary<string, HrmsPersonSummary> LookupHrmsPersonsByNics(IEnumerable<string> nics, int timeoutSeconds = 5)
+        {
+            var result = new Dictionary<string, HrmsPersonSummary>(StringComparer.OrdinalIgnoreCase);
+            string hrmsConnStr = GetHrmsConnectionString(Math.Min(timeoutSeconds, 3));
+            if (string.IsNullOrWhiteSpace(hrmsConnStr) || nics == null) return result;
+
+            var unique = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in nics)
+            {
+                string trimmed = (raw ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(trimmed) && seen.Add(trimmed))
+                    unique.Add(trimmed);
+            }
+            if (unique.Count == 0) return result;
+
+            try
+            {
+                using (var hConn = new SqlConnection(hrmsConnStr))
+                {
+                    hConn.Open();
+                    const int batchSize = 150;
+                    for (int offset = 0; offset < unique.Count; offset += batchSize)
+                    {
+                        int count = Math.Min(batchSize, unique.Count - offset);
+                        var paramNames = new string[count];
+                        using (var hCmd = new SqlCommand())
+                        {
+                            hCmd.Connection = hConn;
+                            hCmd.CommandTimeout = timeoutSeconds;
+                            for (int i = 0; i < count; i++)
+                            {
+                                paramNames[i] = "@nic" + i;
+                                hCmd.Parameters.AddWithValue(paramNames[i], unique[offset + i]);
+                            }
+                            hCmd.CommandText = @"
+                                SELECT LTRIM(RTRIM(ISNULL(NATIONAL_ID, ''))) AS NATIONAL_ID,
+                                       LTRIM(RTRIM(ISNULL(OFFICIAL_NO_Navy, ''))) AS OFFICIAL_NO_Navy,
+                                       LTRIM(RTRIM(ISNULL(OCGN_SLCG_number, ''))) AS OCGN_SLCG_number,
+                                       LTRIM(RTRIM(ISNULL(NAME_initial, ''))) AS NAME_initial,
+                                       LTRIM(RTRIM(ISNULL(NAME_surname, ''))) AS NAME_surname,
+                                       LTRIM(RTRIM(ISNULL(FULL_NAME, ''))) AS FULL_NAME,
+                                       LTRIM(RTRIM(ISNULL(RANK_RATE, ''))) AS RANK_RATE,
+                                       LTRIM(RTRIM(ISNULL(Station, ''))) AS Station
+                                FROM dbo.SLCG_Person
+                                WHERE NATIONAL_ID IN (" + string.Join(",", paramNames) + ")";
+
+                            using (var r = hCmd.ExecuteReader())
+                            {
+                                while (r.Read())
+                                {
+                                    string pNic = r["NATIONAL_ID"].ToString();
+                                    if (string.IsNullOrEmpty(pNic) || result.ContainsKey(pNic)) continue;
+                                    result[pNic] = new HrmsPersonSummary
+                                    {
+                                        NationalId = pNic,
+                                        OfficialNoNavy = r["OFFICIAL_NO_Navy"].ToString(),
+                                        OcgnSlcgNumber = r["OCGN_SLCG_number"].ToString(),
+                                        NameInitial = r["NAME_initial"].ToString(),
+                                        NameSurname = r["NAME_surname"].ToString(),
+                                        FullName = r["FULL_NAME"].ToString(),
+                                        RankRate = r["RANK_RATE"].ToString(),
+                                        Station = r["Station"].ToString()
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return result;
+        }
+
         /// <summary>
         /// Resolves whether a personnel NIC belongs to Officers' Bar or Senior Sailors' Bar.
         /// Queries [SLCG_HRMS].[dbo].[SLCG_Person].
@@ -73,10 +273,12 @@ namespace CG_Dashboard
 
             try
             {
-                string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+                string hrmsConnStr = GetHrmsConnectionString(3);
+                if (string.IsNullOrWhiteSpace(hrmsConnStr)) return SystemOfficers;
                 using (var conn = new SqlConnection(hrmsConnStr))
                 using (var cmd = new SqlCommand("SELECT TOP 1 SLCG_ID_TYPE, RANK_RATE FROM [dbo].[SLCG_Person] WHERE [NATIONAL_ID] = @nic", conn))
                 {
+                    cmd.CommandTimeout = 3;
                     cmd.Parameters.AddWithValue("@nic", nic.Trim());
                     conn.Open();
                     using (var rdr = cmd.ExecuteReader())
@@ -153,12 +355,22 @@ namespace CG_Dashboard
             {
                 try
                 {
-                    string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+                    var cachedStation = HttpRuntime.Cache["SessionDetails.Station." + nic] as SessionDetails.StationDetails;
+                    if (cachedStation != null)
+                    {
+                        if (cachedStation.Available && !string.IsNullOrWhiteSpace(cachedStation.Station) &&
+                            !cachedStation.Station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ctx.Session["Station"] = cachedStation.Station.Trim();
+                            return cachedStation.Station.Trim();
+                        }
+                        return "SLCG ROHANA";
+                    }
+
+                    string hrmsConnStr = GetHrmsConnectionString(3);
                     if (!string.IsNullOrWhiteSpace(hrmsConnStr))
                     {
-                        var cb = new SqlConnectionStringBuilder(hrmsConnStr);
-                        if (cb.ConnectTimeout > 3 || cb.ConnectTimeout == 15) cb.ConnectTimeout = 3;
-                        using (var conn = new SqlConnection(cb.ConnectionString))
+                        using (var conn = new SqlConnection(hrmsConnStr))
                         using (var cmd = new SqlCommand("SELECT TOP 1 [Station] FROM [dbo].[SLCG_Person] WHERE [NATIONAL_ID] = @nic", conn))
                         {
                             cmd.CommandTimeout = 3;

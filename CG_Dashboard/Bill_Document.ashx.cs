@@ -7,7 +7,7 @@ using System.Web.SessionState;
 
 namespace CG_Dashboard
 {
-    public sealed class BillDocument : IHttpHandler, IRequiresSessionState
+    public sealed class BillDocument : IHttpHandler, IReadOnlySessionState
     {
         public bool IsReusable { get { return false; } }
 

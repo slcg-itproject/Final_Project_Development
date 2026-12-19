@@ -110,7 +110,9 @@ namespace CG_Dashboard
             using (var connection = new SqlConnection(ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString))
             {
                 connection.Open();
-                using (var command = new SqlCommand("SELECT TOP 1 U_Status,User_type,NAVY_Official_Number,SLCG_Official_Number FROM dbo.Member_Sign_Up WHERE NIC_Number=@nic", connection))
+                using (var command = new SqlCommand(@"
+SELECT TOP 1 U_Status,User_type,NAVY_Official_Number,SLCG_Official_Number FROM dbo.Member_Sign_Up WHERE NIC_Number=@nic;
+SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_Number=@nic ORDER BY ISNULL(ModifiedDate,CreatedDate) DESC;", connection))
                 {
                     command.Parameters.AddWithValue("@nic", nic);
                     using (var reader = command.ExecuteReader())
@@ -118,15 +120,12 @@ namespace CG_Dashboard
                         if (reader.Read())
                         {
                             foundMember = true;
-                            snapshot.Active = string.Equals(Convert.ToString(reader[0]).Trim(), "Active", StringComparison.OrdinalIgnoreCase);
-                            var role = Convert.ToString(reader[1]).Trim();
-                            snapshot.ProtectedOfficial =
-                                string.Equals(Regex.Replace(nic, @"[^A-Za-z0-9]", ""), "882403211V", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(Regex.Replace(nic, @"[^A-Za-z0-9]", ""), "198211200870", StringComparison.OrdinalIgnoreCase) ||
-                                IsProtectedOfficial(Convert.ToString(reader[2])) || IsProtectedOfficial(Convert.ToString(reader[3]));
-                            snapshot.Administrator = IsAdminRole(role) ||
-                                PermissionManager.IsSuperAdminNic(nic) ||
-                                snapshot.ProtectedOfficial;
+                            ApplyMemberHeader(snapshot, nic, Convert.ToString(reader[0]), Convert.ToString(reader[1]),
+                                Convert.ToString(reader[2]), Convert.ToString(reader[3]));
+                        }
+                        if (reader.NextResult())
+                        {
+                            ReadGrantRows(reader, snapshot);
                         }
                     }
                 }
@@ -139,26 +138,69 @@ namespace CG_Dashboard
                         if (snapshot.Active) snapshot.Administrator = true;
                     }
                 }
-                using (var command = new SqlCommand(@"SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions
-WHERE NIC_Number=@nic ORDER BY ISNULL(ModifiedDate,CreatedDate) DESC", connection))
+            }
+            StoreSnapshot(context, snapshot);
+            return snapshot;
+        }
+
+        private static void ApplyMemberHeader(Snapshot snapshot, string nic, string status, string role, string navyOfficial, string slcgOfficial)
+        {
+            snapshot.Active = string.Equals((status ?? "").Trim(), "Active", StringComparison.OrdinalIgnoreCase);
+            var trimmedRole = (role ?? "").Trim();
+            snapshot.ProtectedOfficial =
+                string.Equals(Regex.Replace(nic ?? "", @"[^A-Za-z0-9]", ""), "882403211V", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(Regex.Replace(nic ?? "", @"[^A-Za-z0-9]", ""), "198211200870", StringComparison.OrdinalIgnoreCase) ||
+                IsProtectedOfficial(navyOfficial) || IsProtectedOfficial(slcgOfficial);
+            snapshot.Administrator = IsAdminRole(trimmedRole) ||
+                PermissionManager.IsSuperAdminNic(nic) ||
+                snapshot.ProtectedOfficial;
+        }
+
+        private static void ReadGrantRows(SqlDataReader reader, Snapshot snapshot)
+        {
+            while (reader.Read())
+            {
+                var key = NormalizeUrl(Convert.ToString(reader[0]));
+                if (key != null && !snapshot.Grants.ContainsKey(key))
+                    snapshot.Grants.Add(key, new Grant(!reader.IsDBNull(1) && Convert.ToBoolean(reader[1]),
+                        !reader.IsDBNull(2) && Convert.ToBoolean(reader[2])));
+            }
+        }
+
+        private static void StoreSnapshot(HttpContext context, Snapshot snapshot)
+        {
+            snapshot.LoadedUtc = DateTime.UtcNow;
+            if (context == null) return;
+            context.Items["SLCG_RbacSnapshot"] = snapshot;
+            if (context.Session != null && !context.Session.IsReadOnly)
+                context.Session["SLCG_RbacSnapshot"] = snapshot;
+        }
+
+        /// <summary>
+        /// Populates the current session's RBAC snapshot during login using the already-open SQL connection
+        /// so the immediate redirect to Home.aspx requires zero additional authorization queries.
+        /// </summary>
+        public static void WarmCurrentSession(SqlConnection openConnection, string nic, string status, string role, string navyOfficial, string slcgOfficial)
+        {
+            var context = HttpContext.Current;
+            if (context == null || openConnection == null || string.IsNullOrWhiteSpace(nic)) return;
+
+            var snapshot = new Snapshot { Nic = nic.Trim() };
+            ApplyMemberHeader(snapshot, nic, status, role, navyOfficial, slcgOfficial);
+
+            using (var command = new SqlCommand(
+                "SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_Number=@nic ORDER BY ISNULL(ModifiedDate,CreatedDate) DESC;",
+                openConnection))
+            {
+                command.CommandTimeout = 5;
+                command.Parameters.AddWithValue("@nic", nic.Trim());
+                using (var reader = command.ExecuteReader())
                 {
-                    command.Parameters.AddWithValue("@nic", nic);
-                    using (var reader = command.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            var key = NormalizeUrl(Convert.ToString(reader[0]));
-                            if (key != null && !snapshot.Grants.ContainsKey(key))
-                                snapshot.Grants.Add(key, new Grant(!reader.IsDBNull(1) && Convert.ToBoolean(reader[1]),
-                                    !reader.IsDBNull(2) && Convert.ToBoolean(reader[2])));
-                        }
-                    }
+                    ReadGrantRows(reader, snapshot);
                 }
             }
-            snapshot.LoadedUtc = DateTime.UtcNow;
-            context.Items["SLCG_RbacSnapshot"] = snapshot;
-            if (!context.Session.IsReadOnly) context.Session["SLCG_RbacSnapshot"] = snapshot;
-            return snapshot;
+
+            StoreSnapshot(context, snapshot);
         }
 
         private static bool IsAdminRole(string role)

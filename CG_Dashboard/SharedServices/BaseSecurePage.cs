@@ -11,11 +11,5 @@ namespace CG_Dashboard
             AccessControlService.EnforceAccess(Request.RawUrl);
             base.OnInit(e);
         }
-
-        protected override void OnPreRender(EventArgs e)
-        {
-            AccessControlService.EnforceActions(this);
-            base.OnPreRender(e);
-        }
     }
 }

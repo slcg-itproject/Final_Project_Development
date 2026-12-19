@@ -13,26 +13,20 @@
     <!-- Bootstrap CSS -->
     <link href="bootstrap/css/bootstrap.min.css" rel="stylesheet" />
 
-    <!-- DataTables -->
-    <link href="datatables/css/dataTables.dataTables.min.css" rel="stylesheet" />
-
     <!-- Font Awesome -->
-    <link href="fontawesome/css/all.css" rel="stylesheet" />
+    <link href="fontawesome/css/all.min.css" rel="stylesheet" />
 
     <!-- Custom CSS -->
     <link href="css/CustomStyleSheet.css?v=20261205b" rel="stylesheet" />
 
-    <!-- jQuery (required for DataTables) -->
+    <!-- jQuery (required for DataTables and page scripts) -->
     <script src="bootstrap/js/jquery.slim.min.js"></script>
 
     <!-- Bootstrap JS -->
     <script src="bootstrap/js/bootstrap.bundle.min.js"></script>
 
-    <!-- DataTables JS -->
-    <script src="datatables/js/dataTables.min.js"></script>
-
     <!-- SweetAlert2 -->
-    <script src="bootstrap/js/sweetalert2@11.js"></script>
+    <script src="bootstrap/js/sweetalert2@11.js" defer></script>
     </asp:PlaceHolder>
 
     <asp:ContentPlaceHolder ID="head" runat="server"></asp:ContentPlaceHolder>
@@ -215,12 +209,22 @@
                 <i class="fas fa-th-large mr-2"></i>Systems &amp; Administration
                 <p id="demo"></p>
                 <script>
-                    var myVar = setInterval(myTimer, 1000);
-                    function myTimer() {
-                        var d = new Date();
+                    (function () {
                         var el = document.getElementById("demo");
-                        if (el) el.innerHTML = d.toLocaleTimeString();
-                    }
+                        var sidebar = document.getElementById("sidebar-wrapper");
+                        var timerId = null;
+                        function updateClock() {
+                            if (el) el.textContent = new Date().toLocaleTimeString();
+                        }
+                        window.syncSidebarClock = function () {
+                            if (!sidebar || sidebar.classList.contains("d-none")) {
+                                if (timerId) { clearInterval(timerId); timerId = null; }
+                                return;
+                            }
+                            updateClock();
+                            if (!timerId) timerId = setInterval(updateClock, 1000);
+                        };
+                    })();
                 </script>
             </div>
 
@@ -513,6 +517,7 @@
             if (sidebarToggle && sidebar) {
                 sidebarToggle.addEventListener("click", function () {
                     sidebar.classList.toggle("d-none");
+                    if (window.syncSidebarClock) window.syncSidebarClock();
                 });
             }
         });

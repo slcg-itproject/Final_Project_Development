@@ -30,34 +30,50 @@ namespace CG_Dashboard
             {
                 // Release the reader and connection before writing the audit entry or redirecting.
                 using (var con = new SqlConnection(strcon))
-                using (var cmd = new SqlCommand(
-                    "SELECT Login_ID, NIC_Number, User_type, Clearance_level, U_Status, Initials, SurName " +
-                    "FROM dbo.Member_Sign_Up WHERE Login_ID=@login AND UPassword=@pwd AND U_Status='Active'", con))
                 {
-                    cmd.CommandTimeout = 5;
-                    cmd.Parameters.AddWithValue("@login", TextBox1.Text.Trim());
-                    cmd.Parameters.AddWithValue("@pwd", TextBox2.Text.Trim());
-                    con.Open();
-                    using (var dr = cmd.ExecuteReader())
-                    {
-                        if (!dr.Read())
-                        {
-                            ShowLoginError("Invalid login ID or password, or your account is not active. Please contact SLCG IT for account activation.");
-                            return;
-                        }
+                    string nic = null;
+                    string userType = null;
+                    string uStatus = null;
+                    string navyNo = null;
+                    string slcgNo = null;
 
-                        // Do not carry station or permission data over from another account.
-                        Session.Clear();
-                        Session["Login_ID"] = dr["Login_ID"].ToString();
-                        Session["NIC_Number"] = dr["NIC_Number"].ToString();
-                        Session["User_type"] = dr["User_type"].ToString();
-                        Session["Clearance_level"] = dr["Clearance_level"].ToString();
-                        Session["U_Status"] = dr["U_Status"].ToString();
-                        Session["Name_with_Initials"] = dr["Initials"].ToString() + " " + dr["SurName"].ToString();
+                    using (var cmd = new SqlCommand(
+                        "SELECT Login_ID, NIC_Number, User_type, Clearance_level, U_Status, Initials, SurName, NAVY_Official_Number, SLCG_Official_Number " +
+                        "FROM dbo.Member_Sign_Up WHERE Login_ID=@login AND UPassword=@pwd AND U_Status='Active'", con))
+                    {
+                        cmd.CommandTimeout = 5;
+                        cmd.Parameters.AddWithValue("@login", TextBox1.Text.Trim());
+                        cmd.Parameters.AddWithValue("@pwd", TextBox2.Text.Trim());
+                        con.Open();
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            if (!dr.Read())
+                            {
+                                ShowLoginError("Invalid login ID or password, or your account is not active. Please contact SLCG IT for account activation.");
+                                return;
+                            }
+
+                            nic = dr["NIC_Number"].ToString();
+                            userType = dr["User_type"].ToString();
+                            uStatus = dr["U_Status"].ToString();
+                            navyNo = Convert.ToString(dr["NAVY_Official_Number"]);
+                            slcgNo = Convert.ToString(dr["SLCG_Official_Number"]);
+
+                            // Do not carry station or permission data over from another account.
+                            Session.Clear();
+                            Session["Login_ID"] = dr["Login_ID"].ToString();
+                            Session["NIC_Number"] = nic;
+                            Session["User_type"] = userType;
+                            Session["Clearance_level"] = dr["Clearance_level"].ToString();
+                            Session["U_Status"] = uStatus;
+                            Session["Name_with_Initials"] = dr["Initials"].ToString() + " " + dr["SurName"].ToString();
+                        }
                     }
+
+                    AccessControlService.InvalidateCurrentSession();
+                    AccessControlService.WarmCurrentSession(con, nic, uStatus, userType, navyNo, slcgNo);
                 }
 
-                AccessControlService.InvalidateCurrentSession();
                 PermissionManager.LogUserActivityInBackground(
                     Convert.ToString(Session["NIC_Number"]),
                     "UserLogin",

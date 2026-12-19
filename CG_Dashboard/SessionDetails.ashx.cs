@@ -90,6 +90,9 @@ IF OBJECT_ID('dbo.Bill_Payment_Headers','U') IS NOT NULL
 
         private static SqlConnection OpenDetailsConnection(string name)
         {
+            if (name == "CGHRMS" && !BarDatabaseHelper.IsHrmsTcpReachable(500))
+                throw new TimeoutException("CGHRMS host is unreachable.");
+
             var connectionString = name == "BillManagement" ? BillDatabase.ConnectionString :
                 ConfigurationManager.ConnectionStrings[name].ConnectionString;
             var builder = new SqlConnectionStringBuilder(connectionString) { ConnectTimeout = 3 };
@@ -134,7 +137,7 @@ IF OBJECT_ID('dbo.Bill_Payment_Headers','U') IS NOT NULL
             {
                 System.Diagnostics.Trace.TraceWarning("Station summary unavailable: {0}", ex.Message);
             }
-            CacheResult(key, result, result.Available ? 300 : 10);
+            CacheResult(key, result, result.Available ? 300 : 60);
             return result;
         }
 

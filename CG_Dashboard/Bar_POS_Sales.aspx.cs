@@ -620,7 +620,7 @@ namespace CG_Dashboard
             bool isOfficers = (activeSystem == BarDatabaseHelper.SystemOfficers);
             var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
             if (!string.IsNullOrEmpty(hrmsConnStr))
             {
                 string hrmsSql = @"
@@ -648,6 +648,7 @@ namespace CG_Dashboard
                     using (var conn = new SqlConnection(hrmsConnStr))
                     using (var cmd = new SqlCommand(hrmsSql, conn))
                     {
+                        cmd.CommandTimeout = 5;
                         cmd.Parameters.AddWithValue("@q", "%" + query + "%");
                         conn.Open();
                         using (var rdr = cmd.ExecuteReader())
@@ -934,7 +935,7 @@ namespace CG_Dashboard
 
         private void SearchCustomerInHRMS(string query)
         {
-            string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
             if (string.IsNullOrEmpty(hrmsConnStr))
             {
                 ShowAlert("HRMS database connection not configured.", "danger");
@@ -982,6 +983,7 @@ namespace CG_Dashboard
                 using (SqlConnection conn = new SqlConnection(hrmsConnStr))
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
+                    cmd.CommandTimeout = 5;
                     cmd.Parameters.AddWithValue("@q", "%" + query + "%");
                     conn.Open();
                     SqlDataAdapter da = new SqlDataAdapter(cmd);
@@ -1340,21 +1342,34 @@ namespace CG_Dashboard
                     int locationId = BarDatabaseHelper.GetOrCreateLocationId(conn,
                         BarDatabaseHelper.GetCurrentOperatorStation());
                     string sql = @"
+                        ;WITH batchAgg AS (
+                            SELECT b.ItemID,
+                                   SUM(b.RemainingQuantity) AS AvailableStock,
+                                   COUNT(*) AS ActiveBatchCount,
+                                   COUNT(DISTINCT b.SellingPricePerSalesUnit) AS DistinctPriceCount
+                            FROM dbo.Bar_Stock_Batches b
+                            WHERE b.LocationID = @loc AND b.RemainingQuantity > 0
+                            GROUP BY b.ItemID
+                        ),
+                        firstBatch AS (
+                            SELECT b.ItemID,
+                                   b.SellingPricePerSalesUnit,
+                                   ROW_NUMBER() OVER (PARTITION BY b.ItemID ORDER BY b.ReceivedDate, b.BatchID) AS rn
+                            FROM dbo.Bar_Stock_Batches b
+                            WHERE b.LocationID = @loc AND b.RemainingQuantity > 0
+                        )
                         SELECT 
                             i.ItemID, 
                             i.ItemCode, 
                             i.ItemName, 
                             i.SalesUnit, 
-                            ISNULL((SELECT TOP 1 b.SellingPricePerSalesUnit FROM dbo.Bar_Stock_Batches b
-                                    WHERE b.LocationID=@loc AND b.ItemID=i.ItemID AND b.RemainingQuantity>0
-                                    ORDER BY b.ReceivedDate,b.BatchID), 0) AS SellingPrice,
-                            ISNULL((SELECT SUM(b.RemainingQuantity) FROM dbo.Bar_Stock_Batches b
-                                    WHERE b.LocationID=@loc AND b.ItemID=i.ItemID AND b.RemainingQuantity>0), 0) AS AvailableStock,
-                            ISNULL((SELECT COUNT(*) FROM dbo.Bar_Stock_Batches b
-                                    WHERE b.LocationID=@loc AND b.ItemID=i.ItemID AND b.RemainingQuantity>0), 0) AS ActiveBatchCount,
-                            ISNULL((SELECT COUNT(DISTINCT b.SellingPricePerSalesUnit) FROM dbo.Bar_Stock_Batches b
-                                    WHERE b.LocationID=@loc AND b.ItemID=i.ItemID AND b.RemainingQuantity>0), 0) AS DistinctPriceCount
-                        FROM dbo.Bar_Items i 
+                            ISNULL(fb.SellingPricePerSalesUnit, 0) AS SellingPrice,
+                            ISNULL(ba.AvailableStock, 0) AS AvailableStock,
+                            ISNULL(ba.ActiveBatchCount, 0) AS ActiveBatchCount,
+                            ISNULL(ba.DistinctPriceCount, 0) AS DistinctPriceCount
+                        FROM dbo.Bar_Items i
+                        LEFT JOIN batchAgg ba ON ba.ItemID = i.ItemID
+                        LEFT JOIN firstBatch fb ON fb.ItemID = i.ItemID AND fb.rn = 1
                         WHERE i.IsActive = 1 ";
 
                     if (catId > 0)
@@ -1362,8 +1377,7 @@ namespace CG_Dashboard
                         sql += " AND i.CategoryID = @catId ";
                     }
 
-                    sql += @" ORDER BY CASE WHEN ISNULL((SELECT SUM(b.RemainingQuantity) FROM dbo.Bar_Stock_Batches b
-                                    WHERE b.LocationID=@loc AND b.ItemID=i.ItemID AND b.RemainingQuantity>0), 0) > 0 THEN 0 ELSE 1 END, i.ItemName";
+                    sql += @" ORDER BY CASE WHEN ISNULL(ba.AvailableStock, 0) > 0 THEN 0 ELSE 1 END, i.ItemName";
 
                     using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {

@@ -80,18 +80,18 @@
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="font-weight-bold small text-uppercase text-muted d-block mb-2">1. Select Available Module(s) for This User</label>
+                        <label class="font-weight-bold small text-uppercase text-muted d-block mb-2">1. Select Available System(s) for This User</label>
                         <div class="row">
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-6 col-lg-3 mb-2">
                                 <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
-                                    <asp:CheckBox ID="chkModBar" runat="server" Checked="true" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
+                                    <asp:CheckBox ID="chkModBar" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
                                     <div>
                                         <div class="font-weight-bold text-dark"><i class="fas fa-wine-glass-alt text-primary mr-1"></i> Bar Management System</div>
                                         <small class="text-muted">POS Sales, Stock, Purchases, Recovery &amp; Reports</small>
                                     </div>
                                 </label>
                             </div>
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-6 col-lg-3 mb-2">
                                 <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
                                     <asp:CheckBox ID="chkModBill" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
                                     <div>
@@ -100,43 +100,103 @@
                                     </div>
                                 </label>
                             </div>
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-6 col-lg-3 mb-2">
+                                <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
+                                    <asp:CheckBox ID="chkModKit" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
+                                    <div>
+                                        <div class="font-weight-bold text-dark"><i class="fas fa-tshirt text-primary mr-1"></i> Kit Management System</div>
+                                        <small class="text-muted">Register Kit Items, Entitlements &amp; Oncharge Stock</small>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-md-6 col-lg-3 mb-2">
                                 <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
                                     <asp:CheckBox ID="chkModUserMgmt" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
                                     <div>
                                         <div class="font-weight-bold text-dark"><i class="fas fa-users-cog text-primary mr-1"></i> Total System Administration</div>
-                                        <small class="text-muted">Full system-wide access across User Management, Bar, Bill &amp; future modules</small>
+                                        <small class="text-muted">User Registration, Roles, Passwords &amp; Activity Logs</small>
                                     </div>
                                 </label>
                             </div>
                         </div>
                     </div>
-                    <asp:Panel ID="pnlBarLocations" runat="server" CssClass="p-3 rounded border bg-light mb-3">
-                        <label class="font-weight-bold small text-uppercase text-muted d-block mb-2">
-                            <i class="fas fa-map-marker-alt text-primary mr-1"></i> Select Bar Location(s) to Grant Access
-                        </label>
-                        <asp:CheckBoxList ID="cblBarLocations" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="d-flex flex-wrap" style="gap:16px;" />
+
+                    <asp:Panel ID="pnlNoModuleSelected" runat="server" Visible="true" CssClass="alert alert-light border text-muted small mb-3">
+                        <i class="fas fa-info-circle mr-1 text-primary"></i> Select one or more system modules above to configure its role and access settings.
                     </asp:Panel>
-                    <div class="row">
-                        <div class="col-md-9 mb-3">
-                            <label class="font-weight-bold small text-uppercase text-muted d-block">2. Select Predefined User Role</label>
-                            <asp:DropDownList ID="ddlAssignRole" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ddlAssignRole_SelectedIndexChanged" />
-                            <small class="text-muted d-block mt-1"><asp:Label ID="lblAssignRoleDesc" runat="server" /></small>
+
+                    <asp:Panel ID="pnlRoleConfigSection" runat="server" Visible="false" class="mb-3">
+                        <label class="font-weight-bold small text-uppercase text-muted d-block mb-2">2. Configure Role &amp; Access for Selected System(s)</label>
+
+                        <asp:Panel ID="pnlConfigBar" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-wine-glass-alt text-primary mr-2"></i>
+                                <strong class="text-dark">Bar Management System</strong>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleBar.ClientID %>">Bar Role *</label>
+                                    <asp:DropDownList ID="ddlRoleBar" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                                    <small class="text-muted d-block mt-1"><asp:Label ID="lblDescBar" runat="server" /></small>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <asp:Panel ID="pnlBarLocations" runat="server">
+                                        <label class="small font-weight-bold text-muted d-block mb-1">
+                                            <i class="fas fa-map-marker-alt text-primary mr-1"></i> Bar Location(s) to Grant Access
+                                        </label>
+                                        <div class="p-2 bg-white border rounded">
+                                            <asp:CheckBoxList ID="cblBarLocations" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="d-flex flex-wrap" style="gap:14px;" />
+                                        </div>
+                                    </asp:Panel>
+                                </div>
+                            </div>
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlConfigBill" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-file-invoice-dollar text-primary mr-2"></i>
+                                <strong class="text-dark">Bill Management System</strong>
+                            </div>
+                            <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleBill.ClientID %>">Bill Management Role *</label>
+                            <asp:DropDownList ID="ddlRoleBill" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                            <small class="text-muted d-block mt-1"><asp:Label ID="lblDescBill" runat="server" /></small>
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlConfigKit" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-tshirt text-primary mr-2"></i>
+                                <strong class="text-dark">Kit Management System</strong>
+                            </div>
+                            <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleKit.ClientID %>">Kit Management Role *</label>
+                            <asp:DropDownList ID="ddlRoleKit" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                            <small class="text-muted d-block mt-1"><asp:Label ID="lblDescKit" runat="server" /></small>
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlConfigAdmin" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-users-cog text-primary mr-2"></i>
+                                <strong class="text-dark">Total System Administration</strong>
+                            </div>
+                            <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleAdmin.ClientID %>">Administration Role *</label>
+                            <asp:DropDownList ID="ddlRoleAdmin" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                            <small class="text-muted d-block mt-1"><asp:Label ID="lblDescAdmin" runat="server" /></small>
+                        </asp:Panel>
+
+                        <div class="d-flex justify-content-end">
+                            <asp:Button ID="btnApplyRoleOnly" runat="server" Text="Apply Selected Role(s)" CssClass="btn btn-primary font-weight-bold px-4" OnClick="btnApplyRoleOnly_Click" CausesValidation="false" />
                         </div>
-                        <div class="col-md-3 mb-3 d-flex align-items-end">
-                            <asp:Button ID="btnApplyRoleOnly" runat="server" Text="Apply Role" CssClass="btn btn-primary btn-block w-100 font-weight-bold" OnClick="btnApplyRoleOnly_Click" CausesValidation="false" />
-                        </div>
-                    </div>
+                    </asp:Panel>
 
                     <asp:Panel ID="pnlRolePreview" runat="server" Visible="false" CssClass="mt-2 mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="small font-weight-bold text-muted text-uppercase">Module Functionalities &amp; Privileges (Tick / Untick)</span>
-                            <span class="small text-muted">Pre-filled from selected role; adjust as needed</span>
+                            <span class="small text-muted">Pre-filled from each system's selected role; adjust as needed</span>
                         </div>
                         <div class="table-responsive">
                             <asp:GridView ID="gvRolePreview" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-bordered mb-0" DataKeyNames="PageUrl">
                                 <HeaderStyle CssClass="thead-light" />
                                 <Columns>
+                                    <asp:BoundField DataField="ModuleName" HeaderText="System" />
                                     <asp:BoundField DataField="PageName" HeaderText="Functionality" />
                                     <asp:BoundField DataField="PageUrl" HeaderText="Page URL" />
                                     <asp:TemplateField HeaderText="Allow Access (View)" ItemStyle-CssClass="text-center" HeaderStyle-CssClass="text-center">

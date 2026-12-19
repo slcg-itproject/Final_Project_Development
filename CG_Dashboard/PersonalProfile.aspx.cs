@@ -12,8 +12,11 @@ namespace CG_Dashboard
     public partial class PersonalProfile : System.Web.UI.Page
     {
         // Connection strings
-        string connectionString = ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
+        string connectionString => BarDatabaseHelper.GetHrmsConnectionString(3) ?? ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
         string strcon = ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString;
+        private string _loadedSlcgIdType;
+        private string _loadedRankRate;
+        private bool _hrmsProfileLoaded;
 
         // Property to get current NIC from session
         private string CurrentNIC
@@ -39,8 +42,7 @@ namespace CG_Dashboard
         {
             if (!IsPostBack)
             {
-                LoadPersonalDetails();
-                LoadServiceDetails();
+                LoadProfileAndServiceDetails();
                 LoadLoginCredentials();
                 LoadBarAccountDetails();
                 SetControlsEditMode(false);
@@ -81,70 +83,104 @@ namespace CG_Dashboard
 
         #region Data Loading Methods
 
-        private void LoadPersonalDetails()
+        private void LoadProfileAndServiceDetails()
         {
             try
             {
-                using (SqlConnection conn = new SqlConnection(connectionString))
+                string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
+                if (string.IsNullOrWhiteSpace(hrmsConnStr))
+                    return;
+
+                using (SqlConnection conn = new SqlConnection(hrmsConnStr))
                 {
-                    string query = @"SELECT 
+                    string query = @"SELECT TOP 1
                         DATE_OF_BIRTH, GENDER, RELIGION, NATIONAL_ID,
                         HEIGHT, BLOOD_GROUP, RACE,
                         PERMANENT_ADDRESS, PRESENT_ADDRESS, PROVINCE, DISTRICT,
                         ELECTORATE, GA_DIVISION, GS_DIVISION, NEAREST_POLICE_STATION,
                         mobile, PERMANENT_TELEPHONE,
                         MARITAL_STATUS, MARITAL_STATUS_Date, NEXT_OF_KIN_NAME,
-                        RELATION_SHIP, NOK_ADDRESS
+                        RELATION_SHIP, NOK_ADDRESS,
+                        OFFICIAL_NO_Navy, OCGN_SLCG_number,
+                        NAME_initial, FULL_NAME,
+                        RANK_RATE, SERVICE_TYPE, BATCH, BRANCH,
+                        Training_Course, DATE_OF_ENLISTMENT, DATE_OF_JOIN_SLCG,
+                        [BASE], Station, SLCG_ID_TYPE
                         FROM SLCG_Person 
                         WHERE NATIONAL_ID = @NIC";
 
                     SqlCommand cmd = new SqlCommand(query, conn);
+                    cmd.CommandTimeout = 5;
                     cmd.Parameters.AddWithValue("@NIC", CurrentNIC);
 
                     conn.Open();
-                    SqlDataReader reader = cmd.ExecuteReader();
-
-                    if (reader.Read())
+                    using (SqlDataReader reader = cmd.ExecuteReader())
                     {
-                        if (reader["DATE_OF_BIRTH"] != DBNull.Value)
-                            txtDOB.Text = Convert.ToDateTime(reader["DATE_OF_BIRTH"]).ToString("yyyy-MM-dd");
-
-                        SetDropDownValue(ddlGender, GetSafeString(reader["GENDER"]));
-                        SetDropDownValue(ddlReligion, GetSafeString(reader["RELIGION"]));
-                        txtNIC.Text = GetSafeString(reader["NATIONAL_ID"]);
-
-                        txtHeight.Text = GetSafeString(reader["HEIGHT"]);
-                        SetDropDownValue(ddlBloodGroup, GetSafeString(reader["BLOOD_GROUP"]));
-                        SetDropDownValue(ddlRace, GetSafeString(reader["RACE"]));
-
-                        txtPermanentAddress.Text = GetSafeString(reader["PERMANENT_ADDRESS"]);
-                        txtPresentAddress.Text = GetSafeString(reader["PRESENT_ADDRESS"]);
-
-                        SetDropDownValue(ddlProvince, GetSafeString(reader["PROVINCE"]));
-
-                        if (!string.IsNullOrEmpty(GetSafeString(reader["PROVINCE"])))
+                        if (reader.Read())
                         {
-                            LoadDistricts();
-                            SetDropDownValue(ddlDistrict, GetSafeString(reader["DISTRICT"]));
+                            if (reader["DATE_OF_BIRTH"] != DBNull.Value)
+                                txtDOB.Text = Convert.ToDateTime(reader["DATE_OF_BIRTH"]).ToString("yyyy-MM-dd");
+
+                            SetDropDownValue(ddlGender, GetSafeString(reader["GENDER"]));
+                            SetDropDownValue(ddlReligion, GetSafeString(reader["RELIGION"]));
+                            txtNIC.Text = GetSafeString(reader["NATIONAL_ID"]);
+
+                            txtHeight.Text = GetSafeString(reader["HEIGHT"]);
+                            SetDropDownValue(ddlBloodGroup, GetSafeString(reader["BLOOD_GROUP"]));
+                            SetDropDownValue(ddlRace, GetSafeString(reader["RACE"]));
+
+                            txtPermanentAddress.Text = GetSafeString(reader["PERMANENT_ADDRESS"]);
+                            txtPresentAddress.Text = GetSafeString(reader["PRESENT_ADDRESS"]);
+
+                            SetDropDownValue(ddlProvince, GetSafeString(reader["PROVINCE"]));
+
+                            if (!string.IsNullOrEmpty(GetSafeString(reader["PROVINCE"])))
+                            {
+                                LoadDistricts();
+                                SetDropDownValue(ddlDistrict, GetSafeString(reader["DISTRICT"]));
+                            }
+
+                            txtElectorate.Text = GetSafeString(reader["ELECTORATE"]);
+                            txtGADivision.Text = GetSafeString(reader["GA_DIVISION"]);
+                            txtGSDivision.Text = GetSafeString(reader["GS_DIVISION"]);
+                            txtNearestPolice.Text = GetSafeString(reader["NEAREST_POLICE_STATION"]);
+                            txtMobile.Text = GetSafeString(reader["mobile"]);
+                            txtPermanentTelephone.Text = GetSafeString(reader["PERMANENT_TELEPHONE"]);
+
+                            SetDropDownValue(ddlMaritalStatus, GetSafeString(reader["MARITAL_STATUS"]));
+
+                            if (reader["MARITAL_STATUS_Date"] != DBNull.Value)
+                                txtMarriageDate.Text = Convert.ToDateTime(reader["MARITAL_STATUS_Date"]).ToString("yyyy-MM-dd");
+
+                            txtNOKName.Text = GetSafeString(reader["NEXT_OF_KIN_NAME"]);
+                            SetDropDownValue(ddlRelationship, GetSafeString(reader["RELATION_SHIP"]));
+                            txtNOKAddress.Text = GetSafeString(reader["NOK_ADDRESS"]);
+
+                            txtOfficialNo.Text = GetSafeString(reader["OFFICIAL_NO_Navy"]);
+                            txtSLCGOfficialNo.Text = GetSafeString(reader["OCGN_SLCG_number"]);
+                            txtNameInitials.Text = GetSafeString(reader["NAME_initial"]);
+                            txtFullName.Text = GetSafeString(reader["FULL_NAME"]);
+
+                            SetDropDownValue(ddlRank, GetSafeString(reader["RANK_RATE"]));
+                            SetDropDownValue(ddlForce, GetSafeString(reader["SERVICE_TYPE"]));
+                            txtIntake.Text = GetSafeString(reader["BATCH"]);
+                            SetDropDownValue(ddlBranch, GetSafeString(reader["BRANCH"]));
+                            txtSpecialization.Text = GetSafeString(reader["Training_Course"]);
+
+                            if (reader["DATE_OF_ENLISTMENT"] != DBNull.Value)
+                                txtDateOfEnlistment.Text = Convert.ToDateTime(reader["DATE_OF_ENLISTMENT"]).ToString("yyyy-MM-dd");
+
+                            if (reader["DATE_OF_JOIN_SLCG"] != DBNull.Value)
+                                txtDateOfJoining.Text = Convert.ToDateTime(reader["DATE_OF_JOIN_SLCG"]).ToString("yyyy-MM-dd");
+
+                            txtShipEstablishment.Text = GetSafeString(reader["BASE"]);
+                            txtSubStation.Text = GetSafeString(reader["Station"]);
+
+                            _loadedSlcgIdType = GetSafeString(reader["SLCG_ID_TYPE"]);
+                            _loadedRankRate = GetSafeString(reader["RANK_RATE"]);
+                            _hrmsProfileLoaded = true;
                         }
-
-                        txtElectorate.Text = GetSafeString(reader["ELECTORATE"]);
-                        txtGADivision.Text = GetSafeString(reader["GA_DIVISION"]);
-                        txtGSDivision.Text = GetSafeString(reader["GS_DIVISION"]);
-                        txtNearestPolice.Text = GetSafeString(reader["NEAREST_POLICE_STATION"]);
-                        txtMobile.Text = GetSafeString(reader["mobile"]);
-                        txtPermanentTelephone.Text = GetSafeString(reader["PERMANENT_TELEPHONE"]);
-
-                        SetDropDownValue(ddlMaritalStatus, GetSafeString(reader["MARITAL_STATUS"]));
-
-                        if (reader["MARITAL_STATUS_Date"] != DBNull.Value)
-                            txtMarriageDate.Text = Convert.ToDateTime(reader["MARITAL_STATUS_Date"]).ToString("yyyy-MM-dd");
-
-                        txtNOKName.Text = GetSafeString(reader["NEXT_OF_KIN_NAME"]);
-                        SetDropDownValue(ddlRelationship, GetSafeString(reader["RELATION_SHIP"]));
-                        txtNOKAddress.Text = GetSafeString(reader["NOK_ADDRESS"]);
                     }
-                    reader.Close();
                 }
 
                 EnableMarriageDate();
@@ -155,56 +191,14 @@ namespace CG_Dashboard
             }
         }
 
+        private void LoadPersonalDetails()
+        {
+            LoadProfileAndServiceDetails();
+        }
+
         private void LoadServiceDetails()
         {
-            try
-            {
-                using (SqlConnection conn = new SqlConnection(connectionString))
-                {
-                    string query = @"SELECT 
-                        OFFICIAL_NO_Navy, OCGN_SLCG_number,
-                        NAME_initial, FULL_NAME,
-                        RANK_RATE, SERVICE_TYPE, BATCH, BRANCH,
-                        Training_Course, DATE_OF_ENLISTMENT, DATE_OF_JOIN_SLCG,
-                        [BASE], Station
-                        FROM SLCG_Person 
-                        WHERE NATIONAL_ID = @NIC";
-
-                    SqlCommand cmd = new SqlCommand(query, conn);
-                    cmd.Parameters.AddWithValue("@NIC", CurrentNIC);
-
-                    conn.Open();
-                    SqlDataReader reader = cmd.ExecuteReader();
-
-                    if (reader.Read())
-                    {
-                        txtOfficialNo.Text = GetSafeString(reader["OFFICIAL_NO_Navy"]);
-                        txtSLCGOfficialNo.Text = GetSafeString(reader["OCGN_SLCG_number"]);
-                        txtNameInitials.Text = GetSafeString(reader["NAME_initial"]);
-                        txtFullName.Text = GetSafeString(reader["FULL_NAME"]);
-
-                        SetDropDownValue(ddlRank, GetSafeString(reader["RANK_RATE"]));
-                        SetDropDownValue(ddlForce, GetSafeString(reader["SERVICE_TYPE"]));
-                        txtIntake.Text = GetSafeString(reader["BATCH"]);
-                        SetDropDownValue(ddlBranch, GetSafeString(reader["BRANCH"]));
-                        txtSpecialization.Text = GetSafeString(reader["Training_Course"]);
-
-                        if (reader["DATE_OF_ENLISTMENT"] != DBNull.Value)
-                            txtDateOfEnlistment.Text = Convert.ToDateTime(reader["DATE_OF_ENLISTMENT"]).ToString("yyyy-MM-dd");
-
-                        if (reader["DATE_OF_JOIN_SLCG"] != DBNull.Value)
-                            txtDateOfJoining.Text = Convert.ToDateTime(reader["DATE_OF_JOIN_SLCG"]).ToString("yyyy-MM-dd");
-
-                        txtShipEstablishment.Text = GetSafeString(reader["BASE"]);
-                        txtSubStation.Text = GetSafeString(reader["Station"]);
-                    }
-                    reader.Close();
-                }
-            }
-            catch (Exception ex)
-            {
-                ShowAlert("Error", "Error loading service details: " + ex.Message, "error");
-            }
+            if (!_hrmsProfileLoaded) LoadProfileAndServiceDetails();
         }
 
         private void LoadLoginCredentials()
@@ -763,30 +757,36 @@ namespace CG_Dashboard
 
             try
             {
-                // 1. Resolve User Classification from SLCG_Person
-                string barCategory = BarDatabaseHelper.ResolveUserBarCategory(nic);
-                string hrmsConnStr = System.Configuration.ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
-                bool isEligible = false;
-
-                using (SqlConnection hrmsConn = new SqlConnection(hrmsConnStr))
-                using (SqlCommand cmd = new SqlCommand("SELECT SLCG_ID_TYPE, RANK_RATE FROM dbo.SLCG_Person WHERE NATIONAL_ID = @nic", hrmsConn))
+                // 1. Resolve User Classification from SLCG_Person (reuse initial load when available)
+                string idType = _loadedSlcgIdType ?? "";
+                string rank = _loadedRankRate ?? "";
+                if (!_hrmsProfileLoaded)
                 {
-                    cmd.Parameters.AddWithValue("@nic", nic.Trim());
-                    hrmsConn.Open();
-                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
+                    if (!string.IsNullOrEmpty(hrmsConnStr))
                     {
-                        if (rdr.Read())
+                        using (SqlConnection hrmsConn = new SqlConnection(hrmsConnStr))
+                        using (SqlCommand cmd = new SqlCommand("SELECT TOP 1 SLCG_ID_TYPE, RANK_RATE FROM dbo.SLCG_Person WHERE NATIONAL_ID = @nic", hrmsConn))
                         {
-                            string idType = rdr["SLCG_ID_TYPE"]?.ToString() ?? "";
-                            string rank = rdr["RANK_RATE"]?.ToString() ?? "";
-
-                            if (SLCGPersonnelHelper.IsOfficer(idType))
+                            cmd.CommandTimeout = 5;
+                            cmd.Parameters.AddWithValue("@nic", nic.Trim());
+                            hrmsConn.Open();
+                            using (SqlDataReader rdr = cmd.ExecuteReader())
                             {
-                                isEligible = true;
+                                if (rdr.Read())
+                                {
+                                    idType = rdr["SLCG_ID_TYPE"]?.ToString() ?? "";
+                                    rank = rdr["RANK_RATE"]?.ToString() ?? "";
+                                }
                             }
                         }
                     }
                 }
+
+                string barCategory = SLCGPersonnelHelper.IsOfficer(idType)
+                    ? BarDatabaseHelper.SystemOfficers
+                    : (BarDatabaseHelper.IsSeniorSailorRank(rank) ? BarDatabaseHelper.SystemSeniorSailors : BarDatabaseHelper.SystemOfficers);
+                bool isEligible = SLCGPersonnelHelper.IsOfficer(idType);
 
                 if (!isEligible)
                 {

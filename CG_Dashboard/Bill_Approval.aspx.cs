@@ -13,6 +13,7 @@ namespace CG_Dashboard
         private static string ConnStr => BillDatabase.ConnectionString;
 
         private string CurrentActor => Convert.ToString(Session["Login_ID"] ?? Session["NIC_Number"] ?? "system");
+        private DataTable _pendingBatchesCache;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -57,7 +58,7 @@ namespace CG_Dashboard
         {
             try
             {
-                DataTable dtPending = QueryApprovalBatches(
+                DataTable dtPending = _pendingBatchesCache ?? QueryApprovalBatches(
                     "WHERE ISNULL(h.ApprovalStatus, N'Pending') = N'Pending'",
                     "ORDER BY h.PaymentBatchID DESC");
 
@@ -281,9 +282,6 @@ ORDER BY ISNULL(ApprovalLevel, 1), OfficerName");
 
         private DataTable QueryApprovalBatches(string whereClause, string orderByClause, params SqlParameter[] parameters)
         {
-            if (QueryTable("SELECT OBJECT_ID('dbo.Bill_Payment_Headers', 'U')").Rows[0][0] == DBNull.Value)
-                return null;
-
             string sql = @"
 SELECT h.PaymentBatchID, h.PaymentMode, ISNULL(h.MasterInvoiceNo, N'-') AS MasterInvoiceNo,
        t.TypeName, s.SubCategoryName,
@@ -327,6 +325,8 @@ INNER JOIN dbo.Bill_SubCategories s ON h.SubCategoryID = s.SubCategoryID
                 "WHERE (@status = N'All' OR ISNULL(h.ApprovalStatus, N'Pending') = @status)",
                 "ORDER BY h.PaymentBatchID DESC",
                 new SqlParameter("@status", statusFilter));
+            if (string.Equals(statusFilter, "Pending", StringComparison.OrdinalIgnoreCase))
+                _pendingBatchesCache = dt;
             gvApprovalQueue.DataSource = dt;
             gvApprovalQueue.DataBind();
         }

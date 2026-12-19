@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Configuration;
 using System.Data.SqlClient;
-using System.Reflection;
 using System.Web.UI;
 using System.Web.UI.HtmlControls;
 using System.Web.UI.WebControls;
@@ -152,7 +151,6 @@ namespace CG_Dashboard
         {
             base.OnPreRender(e);
             PrepareSessionDetails();
-            AccessControlService.EnforceActions(Page);
         }
 
         private void PrepareSessionDetails()
@@ -197,24 +195,27 @@ namespace CG_Dashboard
         {
             try
             {
-                var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-                var fields = this.GetType().GetFields(flags);
-                foreach (var f in fields)
+                var sidebarAnchors = new HtmlAnchor[]
                 {
-                    if (f.FieldType == typeof(HtmlAnchor))
-                    {
-                        var anchor = f.GetValue(this) as HtmlAnchor;
-                        if (anchor == null) continue;
-                        if (anchor.ID == "LinkButton1" || anchor.ID == "LinkButton2" || anchor.ID == "LinkButton3" || anchor.ID == "LinkButton4") continue;
-                        var href = anchor.HRef ?? string.Empty;
-                        if (string.IsNullOrWhiteSpace(href)) { anchor.Visible = false; continue; }
-                        href = href.Trim();
-                        if (href.StartsWith("javascript", StringComparison.OrdinalIgnoreCase) || href.StartsWith("#")) { anchor.Visible = false; continue; }
+                    lnkOfficersQuickAccess, lnkOfficersPOS, lnkOfficersQuickSearch, lnkOfficersStock,
+                    lnkOfficersPurchases, lnkOfficersSettlement, lnkOfficersReports,
+                    lnkBillQuickAccess, lnkBillRegister, lnkBillPayment, lnkBillApproval,
+                    lnkBillDashboard, lnkBillReports, lnkBillSearch, lnkBillOfficerSetup, lnkBillManageLocation,
+                    lnkKitQuickAccess, lnkKitRegister, lnkKitOncharge,
+                    lnkMemberManagement, lnkManageUserRoles, lnkPasswordManagement, lnkUserActivityLog
+                };
 
-                        bool allowed = false;
-                        try { allowed = CanAccessUrlForCurrentUserLocal(href); } catch { }
-                        anchor.Visible = allowed;
-                    }
+                foreach (var anchor in sidebarAnchors)
+                {
+                    if (anchor == null) continue;
+                    var href = anchor.HRef ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(href)) { anchor.Visible = false; continue; }
+                    href = href.Trim();
+                    if (href.StartsWith("javascript", StringComparison.OrdinalIgnoreCase) || href.StartsWith("#")) { anchor.Visible = false; continue; }
+
+                    bool allowed = false;
+                    try { allowed = CanAccessUrlForCurrentUserLocal(href); } catch { }
+                    anchor.Visible = allowed;
                 }
 
                 try

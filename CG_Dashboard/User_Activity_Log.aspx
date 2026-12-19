@@ -97,7 +97,7 @@
                     <asp:GridView ID="gvActivityLog" runat="server"
                         CssClass="table table-hover table-bordered table-sm mb-0"
                         AutoGenerateColumns="False" GridLines="None" Width="100%"
-                        UseAccessibleHeader="true" OnRowDataBound="gvActivityLog_RowDataBound">
+                        UseAccessibleHeader="true" OnRowDataBound="gvActivityLog_RowDataBound" EnableViewState="false">
                         <HeaderStyle BackColor="#0f5478" ForeColor="#ffffff" Font-Bold="true" />
                         <AlternatingRowStyle BackColor="#F8FAFC" />
                         <Columns>

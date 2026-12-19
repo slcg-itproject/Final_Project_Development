@@ -675,6 +675,12 @@ namespace CG_Dashboard
             }
         }
 
+        protected void gvMonthlyBills_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvMonthlyBills.PageIndex = e.NewPageIndex;
+            LoadMonthlyBillsGrid();
+        }
+
         protected void gvMonthlyBills_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName == "ViewBreakdown")
@@ -757,7 +763,17 @@ namespace CG_Dashboard
 
         protected void btnExportBillsExcel_Click(object sender, EventArgs e)
         {
-            ExportGridToExcel(gvMonthlyBills, $"Wardroom_Bar_Bills_{txtBillingMonth.Text.Trim()}.xlsx", "Monthly Bills");
+            // The on-screen grid is paged; export every bill for the month.
+            gvMonthlyBills.AllowPaging = false;
+            LoadMonthlyBillsGrid();
+            try
+            {
+                ExportGridToExcel(gvMonthlyBills, $"Wardroom_Bar_Bills_{txtBillingMonth.Text.Trim()}.xlsx", "Monthly Bills");
+            }
+            finally
+            {
+                gvMonthlyBills.AllowPaging = true;
+            }
         }
 
         #endregion
@@ -1614,7 +1630,7 @@ namespace CG_Dashboard
                 return;
             }
 
-            string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
             string activeSystem = BarDatabaseHelper.GetActiveBarSystem();
             bool isOfficers = (activeSystem == BarDatabaseHelper.SystemOfficers);
 
@@ -1651,6 +1667,7 @@ namespace CG_Dashboard
                     using (SqlConnection conn = new SqlConnection(hrmsConnStr))
                     using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {
+                        cmd.CommandTimeout = 5;
                         cmd.Parameters.AddWithValue("@q", "%" + query + "%");
                         conn.Open();
                         using (SqlDataReader r = cmd.ExecuteReader())
@@ -3047,11 +3064,15 @@ namespace CG_Dashboard
         private System.Collections.Generic.List<MessSubMemberInfo> FetchEligibleMembersForActiveBar()
         {
             var members = new System.Collections.Generic.List<MessSubMemberInfo>();
-            string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
             if (string.IsNullOrEmpty(hrmsConnStr)) return members;
 
             string activeSystem = BarDatabaseHelper.GetActiveBarSystem();
             bool isOfficers = (activeSystem == BarDatabaseHelper.SystemOfficers);
+
+            string cacheKey = "EligibleBarMembers." + activeSystem;
+            var cached = System.Web.HttpRuntime.Cache[cacheKey] as System.Collections.Generic.List<MessSubMemberInfo>;
+            if (cached != null) return cached;
 
             string sql = @"
                 SELECT
@@ -3073,6 +3094,7 @@ namespace CG_Dashboard
             using (SqlConnection conn = new SqlConnection(hrmsConnStr))
             using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
+                cmd.CommandTimeout = 8;
                 conn.Open();
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
@@ -3113,6 +3135,13 @@ namespace CG_Dashboard
                     }
                 }
             }
+
+            System.Web.HttpRuntime.Cache.Insert(
+                cacheKey,
+                members,
+                null,
+                DateTime.UtcNow.AddSeconds(120),
+                System.Web.Caching.Cache.NoSlidingExpiration);
 
             return members;
         }

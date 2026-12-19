@@ -1085,61 +1085,22 @@ namespace CG_Dashboard
                     }
                 }
 
-                // Enrich Rank, Name, Official No & Posted Station from CGHRMS
-                string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
-                if (!string.IsNullOrEmpty(hrmsConnStr) && nicLookup.Count > 0)
+                // Enrich Rank, Name, Official No & Posted Station from CGHRMS (only for matched NICs)
+                if (nicLookup.Count > 0)
                 {
-                    try
+                    var hrmsPeople = BarDatabaseHelper.LookupHrmsPersonsByNics(nicLookup.Keys);
+                    foreach (var kvp in hrmsPeople)
                     {
-                        string hrmsSql = @"
-                            SELECT LTRIM(RTRIM(ISNULL(NATIONAL_ID, ''))) AS NATIONAL_ID,
-                                   LTRIM(RTRIM(ISNULL(OFFICIAL_NO_Navy, ''))) AS OFFICIAL_NO_Navy,
-                                   LTRIM(RTRIM(ISNULL(OCGN_SLCG_number, ''))) AS OCGN_SLCG_number,
-                                   LTRIM(RTRIM(ISNULL(NAME_initial, ''))) AS NAME_initial,
-                                   LTRIM(RTRIM(ISNULL(NAME_surname, ''))) AS NAME_surname,
-                                   LTRIM(RTRIM(ISNULL(FULL_NAME, ''))) AS FULL_NAME,
-                                   LTRIM(RTRIM(ISNULL(RANK_RATE, ''))) AS RANK_RATE,
-                                   LTRIM(RTRIM(ISNULL(Station, ''))) AS Station
-                            FROM dbo.SLCG_Person
-                            WHERE ISNULL(NATIONAL_ID, '') <> ''";
+                        IndConsumerAccum acc;
+                        if (!nicLookup.TryGetValue(kvp.Key, out acc)) continue;
 
-                        using (SqlConnection hConn = new SqlConnection(hrmsConnStr))
-                        using (SqlCommand hCmd = new SqlCommand(hrmsSql, hConn))
-                        {
-                            hConn.Open();
-                            using (SqlDataReader r = hCmd.ExecuteReader())
-                            {
-                                while (r.Read())
-                                {
-                                    string nic = r["NATIONAL_ID"].ToString();
-                                    IndConsumerAccum acc;
-                                    if (!nicLookup.TryGetValue(nic, out acc)) continue;
-
-                                    string rank = r["RANK_RATE"].ToString();
-                                    if (!string.IsNullOrEmpty(rank)) acc.RankRate = rank;
-
-                                    string offNavy = r["OFFICIAL_NO_Navy"].ToString();
-                                    string ocgnNo = r["OCGN_SLCG_number"].ToString();
-                                    string offNo = !string.IsNullOrEmpty(offNavy) ? offNavy : ocgnNo;
-                                    if (!string.IsNullOrEmpty(offNavy) && !string.IsNullOrEmpty(ocgnNo) && !offNavy.Equals(ocgnNo, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        offNo = $"{offNavy} ({ocgnNo})";
-                                    }
-                                    if (!string.IsNullOrEmpty(offNo)) acc.OfficialNo = offNo;
-
-                                    string init = r["NAME_initial"].ToString();
-                                    string surname = r["NAME_surname"].ToString();
-                                    string full = r["FULL_NAME"].ToString();
-                                    string hName = (!string.IsNullOrEmpty(init) || !string.IsNullOrEmpty(surname)) ? $"{init} {surname}".Trim() : full;
-                                    if (!string.IsNullOrEmpty(hName)) acc.PersonName = hName;
-
-                                    string st = r["Station"].ToString();
-                                    if (!string.IsNullOrEmpty(st)) acc.PostedStation = st;
-                                }
-                            }
-                        }
+                        if (!string.IsNullOrEmpty(kvp.Value.RankRate)) acc.RankRate = kvp.Value.RankRate;
+                        string offNo = kvp.Value.CombinedOfficialNo;
+                        if (!string.IsNullOrEmpty(offNo)) acc.OfficialNo = offNo;
+                        string hName = kvp.Value.DisplayName;
+                        if (!string.IsNullOrEmpty(hName)) acc.PersonName = hName;
+                        if (!string.IsNullOrEmpty(kvp.Value.Station)) acc.PostedStation = kvp.Value.Station;
                     }
-                    catch { }
                 }
 
                 // Filter and sort Highest to Lowest
@@ -1552,7 +1513,7 @@ namespace CG_Dashboard
                 }
 
                 // Enrich from CGHRMS
-                string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+                string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
                 if (!string.IsNullOrEmpty(hrmsConnStr) && !string.IsNullOrEmpty(nicVal))
                 {
                     try
@@ -1560,6 +1521,7 @@ namespace CG_Dashboard
                         using (SqlConnection hConn = new SqlConnection(hrmsConnStr))
                         using (SqlCommand hCmd = new SqlCommand("SELECT TOP 1 OFFICIAL_NO_Navy, OCGN_SLCG_number, NAME_initial, NAME_surname, FULL_NAME, RANK_RATE, Station FROM dbo.SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID)) = @nic", hConn))
                         {
+                            hCmd.CommandTimeout = 5;
                             hCmd.Parameters.AddWithValue("@nic", nicVal);
                             hConn.Open();
                             using (SqlDataReader r = hCmd.ExecuteReader())
@@ -2764,40 +2726,18 @@ namespace CG_Dashboard
                     }
                 }
 
-                // Resolve operator Rank & Name from CGHRMS
+                // Resolve operator Rank & Name from CGHRMS (only for operators present in entries)
                 var operatorNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
-                if (!string.IsNullOrEmpty(hrmsConnStr) && rawEntries.Count > 0)
+                if (rawEntries.Count > 0)
                 {
-                    try
+                    var opIds = new List<string>();
+                    foreach (var entry in rawEntries) opIds.Add(entry.OperatorLoginID);
+                    var hrmsOps = BarDatabaseHelper.LookupHrmsPersonsByNics(opIds);
+                    foreach (var kvp in hrmsOps)
                     {
-                        using (SqlConnection hConn = new SqlConnection(hrmsConnStr))
-                        using (SqlCommand hCmd = new SqlCommand(@"
-                            SELECT LTRIM(RTRIM(ISNULL(NATIONAL_ID, ''))) AS NATIONAL_ID,
-                                   LTRIM(RTRIM(ISNULL(RANK_RATE, ''))) AS RANK_RATE,
-                                   LTRIM(RTRIM(ISNULL(NAME_initial, ''))) AS NAME_initial,
-                                   LTRIM(RTRIM(ISNULL(NAME_surname, ''))) AS NAME_surname,
-                                   LTRIM(RTRIM(ISNULL(FULL_NAME, ''))) AS FULL_NAME
-                            FROM dbo.SLCG_Person
-                            WHERE ISNULL(NATIONAL_ID, '') <> ''", hConn))
-                        {
-                            hConn.Open();
-                            using (SqlDataReader r = hCmd.ExecuteReader())
-                            {
-                                while (r.Read())
-                                {
-                                    string pNic = r["NATIONAL_ID"].ToString();
-                                    if (string.IsNullOrEmpty(pNic) || operatorNames.ContainsKey(pNic)) continue;
-                                    string rank = r["RANK_RATE"].ToString();
-                                    string initName = (r["NAME_initial"].ToString() + " " + r["NAME_surname"].ToString()).Trim();
-                                    string fullName = !string.IsNullOrEmpty(initName) ? initName : r["FULL_NAME"].ToString();
-                                    string disp = (rank + " " + fullName).Trim();
-                                    if (!string.IsNullOrEmpty(disp)) operatorNames[pNic] = disp;
-                                }
-                            }
-                        }
+                        string disp = (kvp.Value.RankRate + " " + kvp.Value.DisplayName).Trim();
+                        if (!string.IsNullOrEmpty(disp)) operatorNames[kvp.Key] = disp;
                     }
-                    catch { }
                 }
 
                 // Populate operator dropdown while enriching each entry
@@ -3578,7 +3518,7 @@ namespace CG_Dashboard
                     }
                 }
 
-                string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+                string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
                 if (!string.IsNullOrEmpty(hrmsConnStr))
                 {
                     try
@@ -3586,6 +3526,7 @@ namespace CG_Dashboard
                         using (SqlConnection hConn = new SqlConnection(hrmsConnStr))
                         using (SqlCommand hCmd = new SqlCommand("SELECT TOP 1 OFFICIAL_NO_Navy, OCGN_SLCG_number, NAME_initial, NAME_surname, FULL_NAME, RANK_RATE, Station FROM dbo.SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID)) = @nic", hConn))
                         {
+                            hCmd.CommandTimeout = 5;
                             hCmd.Parameters.AddWithValue("@nic", nic);
                             hConn.Open();
                             using (SqlDataReader r = hCmd.ExecuteReader())
@@ -3894,61 +3835,22 @@ namespace CG_Dashboard
                     }
                 }
 
-                // 5. Enrich Rank, Name, Official No, Station from CGHRMS
-                string hrmsConnStr = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
-                if (!string.IsNullOrEmpty(hrmsConnStr) && map.Count > 0)
+                // 5. Enrich Rank, Name, Official No, Station from CGHRMS (only for NICs in map)
+                if (map.Count > 0)
                 {
-                    try
+                    var hrmsPeople = BarDatabaseHelper.LookupHrmsPersonsByNics(map.Keys);
+                    foreach (var kvp in hrmsPeople)
                     {
-                        string hrmsSql = @"
-                            SELECT LTRIM(RTRIM(ISNULL(NATIONAL_ID, ''))) AS NATIONAL_ID,
-                                   LTRIM(RTRIM(ISNULL(OFFICIAL_NO_Navy, ''))) AS OFFICIAL_NO_Navy,
-                                   LTRIM(RTRIM(ISNULL(OCGN_SLCG_number, ''))) AS OCGN_SLCG_number,
-                                   LTRIM(RTRIM(ISNULL(NAME_initial, ''))) AS NAME_initial,
-                                   LTRIM(RTRIM(ISNULL(NAME_surname, ''))) AS NAME_surname,
-                                   LTRIM(RTRIM(ISNULL(FULL_NAME, ''))) AS FULL_NAME,
-                                   LTRIM(RTRIM(ISNULL(RANK_RATE, ''))) AS RANK_RATE,
-                                   LTRIM(RTRIM(ISNULL(Station, ''))) AS Station
-                            FROM dbo.SLCG_Person
-                            WHERE ISNULL(NATIONAL_ID, '') <> ''";
+                        MemberRecoveryAccum acc;
+                        if (!map.TryGetValue(kvp.Key, out acc)) continue;
 
-                        using (SqlConnection hConn = new SqlConnection(hrmsConnStr))
-                        using (SqlCommand hCmd = new SqlCommand(hrmsSql, hConn))
-                        {
-                            hConn.Open();
-                            using (SqlDataReader r = hCmd.ExecuteReader())
-                            {
-                                while (r.Read())
-                                {
-                                    string nic = r["NATIONAL_ID"].ToString();
-                                    MemberRecoveryAccum acc;
-                                    if (!map.TryGetValue(nic, out acc)) continue;
-
-                                    string rank = r["RANK_RATE"].ToString();
-                                    if (!string.IsNullOrEmpty(rank)) acc.RankRate = rank;
-
-                                    string offNavy = r["OFFICIAL_NO_Navy"].ToString();
-                                    string ocgnNo = r["OCGN_SLCG_number"].ToString();
-                                    string offNo = !string.IsNullOrEmpty(offNavy) ? offNavy : ocgnNo;
-                                    if (!string.IsNullOrEmpty(offNavy) && !string.IsNullOrEmpty(ocgnNo) && !offNavy.Equals(ocgnNo, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        offNo = $"{offNavy} ({ocgnNo})";
-                                    }
-                                    if (!string.IsNullOrEmpty(offNo)) acc.OfficialNo = offNo;
-
-                                    string init = r["NAME_initial"].ToString();
-                                    string surname = r["NAME_surname"].ToString();
-                                    string full = r["FULL_NAME"].ToString();
-                                    string hName = (!string.IsNullOrEmpty(init) || !string.IsNullOrEmpty(surname)) ? $"{init} {surname}".Trim() : full;
-                                    if (!string.IsNullOrEmpty(hName)) acc.Name = hName;
-
-                                    string st = r["Station"].ToString();
-                                    if (!string.IsNullOrEmpty(st)) acc.Station = st;
-                                }
-                            }
-                        }
+                        if (!string.IsNullOrEmpty(kvp.Value.RankRate)) acc.RankRate = kvp.Value.RankRate;
+                        string offNo = kvp.Value.CombinedOfficialNo;
+                        if (!string.IsNullOrEmpty(offNo)) acc.OfficialNo = offNo;
+                        string hName = kvp.Value.DisplayName;
+                        if (!string.IsNullOrEmpty(hName)) acc.Name = hName;
+                        if (!string.IsNullOrEmpty(kvp.Value.Station)) acc.Station = kvp.Value.Station;
                     }
-                    catch { }
                 }
 
                 // 5b. Build station-scoped member map (members posted to this station OR with activity at this station)

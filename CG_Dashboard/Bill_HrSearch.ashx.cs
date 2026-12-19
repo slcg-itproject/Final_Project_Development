@@ -12,7 +12,7 @@ namespace CG_Dashboard
     /// <summary>
     /// Searches SLCG_HRMS personnel for the Bill Registration End User picker.
     /// </summary>
-    public sealed class BillHrSearch : IHttpHandler, IRequiresSessionState
+    public sealed class BillHrSearch : IHttpHandler, IReadOnlySessionState
     {
         public bool IsReusable { get { return false; } }
 
@@ -41,13 +41,25 @@ namespace CG_Dashboard
                 return;
             }
 
-            string hrmsConn = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
-            if (string.IsNullOrWhiteSpace(hrmsConn))
+            string rawHrms = ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
+            if (string.IsNullOrWhiteSpace(rawHrms))
             {
                 context.Response.Write(serializer.Serialize(new
                 {
                     ok = false,
                     error = "HR DB connection (CGHRMS) is not configured.",
+                    items = new string[0]
+                }));
+                return;
+            }
+
+            string hrmsConn = BarDatabaseHelper.GetHrmsConnectionString(3);
+            if (string.IsNullOrWhiteSpace(hrmsConn))
+            {
+                context.Response.Write(serializer.Serialize(new
+                {
+                    ok = false,
+                    error = "HR DB search is temporarily unavailable.",
                     items = new string[0]
                 }));
                 return;
@@ -76,6 +88,7 @@ WHERE OFFICIAL_NO_Navy LIKE @q
    OR FULL_NAME LIKE @q
 ORDER BY NAME_initial, NAME_surname", con))
                 {
+                    cmd.CommandTimeout = 5;
                     cmd.Parameters.Add("@q", SqlDbType.NVarChar, 102).Value = "%" + term + "%";
                     con.Open();
                     using (var reader = cmd.ExecuteReader())

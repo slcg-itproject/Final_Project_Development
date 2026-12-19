@@ -619,13 +619,15 @@ namespace CG_Dashboard
                         navy = Convert.ToString(reader[0]); slcg = Convert.ToString(reader[1]);
                     }
                 }
-                var hrms = ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
+                var hrms = BarDatabaseHelper.GetHrmsConnectionString(3);
+                if (string.IsNullOrWhiteSpace(hrms)) return "Account activation suspended: HRMS availability could not be verified.";
                 using (var connection = new SqlConnection(hrms))
                 using (var command = new SqlCommand(@"SELECT TOP 1 AVAILABILITY FROM dbo.SLCG_Person
 WHERE NATIONAL_ID=@nic OR (@navy IS NOT NULL AND OCGN_SLCG_number=@navy)
 OR (@slcg IS NOT NULL AND OCGN_SLCG_number=@slcg)
 ORDER BY CASE WHEN NATIONAL_ID=@nic THEN 0 ELSE 1 END", connection))
                 {
+                    command.CommandTimeout = 5;
                     command.Parameters.AddWithValue("@nic", nic.Trim());
                     command.Parameters.AddWithValue("@navy", string.IsNullOrWhiteSpace(navy) ? (object)DBNull.Value : navy.Trim());
                     command.Parameters.AddWithValue("@slcg", string.IsNullOrWhiteSpace(slcg) ? (object)DBNull.Value : slcg.Trim());

@@ -11,7 +11,7 @@ namespace CG_Dashboard
     public partial class UserSignup : System.Web.UI.Page
     {
         string PCGDASHBOARD = ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString;
-        string PCGHRMS = ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
+        string PCGHRMS => BarDatabaseHelper.GetHrmsConnectionString(3) ?? ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -69,14 +69,36 @@ namespace CG_Dashboard
             string baseId = GenerateBaseLoginId(initials, surname);
             if (string.IsNullOrEmpty(baseId)) return string.Empty;
 
-            if (!IsLoginIdInUse(baseId))
-                return baseId;
-
-            for (int suffix = 2; suffix <= 99; suffix++)
+            try
             {
-                string candidate = baseId + "-" + suffix;
-                if (!IsLoginIdInUse(candidate))
-                    return candidate;
+                var existing = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (SqlConnection con = new SqlConnection(PCGDASHBOARD))
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT Login_ID FROM Member_Sign_Up WHERE Login_ID = @base OR Login_ID LIKE @prefix", con))
+                {
+                    cmd.Parameters.AddWithValue("@base", baseId);
+                    cmd.Parameters.AddWithValue("@prefix", baseId + "-%");
+                    con.Open();
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            string val = Convert.ToString(rdr[0]).Trim();
+                            if (!string.IsNullOrEmpty(val)) existing.Add(val);
+                        }
+                    }
+                }
+
+                if (!existing.Contains(baseId)) return baseId;
+                for (int suffix = 2; suffix <= 99; suffix++)
+                {
+                    string candidate = baseId + "-" + suffix;
+                    if (!existing.Contains(candidate)) return candidate;
+                }
+            }
+            catch
+            {
+                if (!IsLoginIdInUse(baseId)) return baseId;
             }
 
             return baseId;
@@ -238,11 +260,24 @@ namespace CG_Dashboard
         {
             try
             {
-                using (SqlConnection con = new SqlConnection(PCGHRMS))
+                string hrmsConn = BarDatabaseHelper.GetHrmsConnectionString(3);
+                if (string.IsNullOrWhiteSpace(hrmsConn))
+                {
+                    ClientScript.RegisterStartupScript(
+                        this.GetType(),
+                        "alert",
+                        "alert('HRMS database is currently unreachable. Please try again later.');",
+                        true
+                    );
+                    return false;
+                }
+
+                using (SqlConnection con = new SqlConnection(hrmsConn))
                 {
                     con.Open();
                     SqlCommand cmd = new SqlCommand(
                         "SELECT COUNT(*) FROM SLCG_Person WHERE NATIONAL_ID = @nic", con);
+                    cmd.CommandTimeout = 5;
                     cmd.Parameters.AddWithValue("@nic", nationalId);
                     int count = (int)cmd.ExecuteScalar();
                     return count > 0;
@@ -497,11 +532,20 @@ namespace CG_Dashboard
 
             try
             {
-                using (SqlConnection con = new SqlConnection(PCGHRMS))
+                string hrmsConn = BarDatabaseHelper.GetHrmsConnectionString(3);
+                if (string.IsNullOrWhiteSpace(hrmsConn))
+                {
+                    ScriptManager.RegisterStartupScript(this, this.GetType(),
+                        "alert", "alert('HRMS database is currently unreachable. Please try again later.');", true);
+                    return;
+                }
+
+                using (SqlConnection con = new SqlConnection(hrmsConn))
                 {
                     con.Open();
                     SqlCommand cmd = new SqlCommand(
-                        "SELECT * FROM SLCG_Person WHERE NATIONAL_ID = @nic", con);
+                        "SELECT TOP 1 * FROM SLCG_Person WHERE NATIONAL_ID = @nic", con);
+                    cmd.CommandTimeout = 5;
                     cmd.Parameters.AddWithValue("@nic", TextBox5.Text.Trim());
                     SqlDataReader dr = cmd.ExecuteReader();
 

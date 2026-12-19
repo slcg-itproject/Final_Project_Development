@@ -163,7 +163,9 @@
                 </div>
                 <div class="card-body p-0">
                     <asp:GridView ID="gvMonthlyBills" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-striped table-hover mb-0"
-                        OnRowCommand="gvMonthlyBills_RowCommand">
+                        OnRowCommand="gvMonthlyBills_RowCommand" AllowPaging="true" PageSize="50" OnPageIndexChanging="gvMonthlyBills_PageIndexChanging">
+                        <PagerSettings Mode="NumericFirstLast" PageButtonCount="10" Position="Bottom" />
+                        <PagerStyle CssClass="bg-light text-center" HorizontalAlign="Center" />
                         <Columns>
                             <asp:BoundField DataField="BillingMonthYear" HeaderText="Month" HeaderStyle-CssClass="bg-light text-center" ItemStyle-CssClass="text-center fw-bold" />
                             <asp:BoundField DataField="CustomerOfficialNo" HeaderText="Official No" HeaderStyle-CssClass="bg-light fw-bold text-primary" />

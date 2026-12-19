@@ -13,6 +13,8 @@ namespace CG_Dashboard
     public partial class Permission_Management : System.Web.UI.Page
     {
         private readonly string connStr = ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString;
+        private static readonly object _initLock = new object();
+        private static bool _schemaAndSeedInitialized;
 
         // Existing department mapping based exactly on Site1.Master navigation structure
         private static readonly Dictionary<string, string> PageDepartmentMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -73,9 +75,7 @@ namespace CG_Dashboard
 
             if (!IsPostBack)
             {
-                EnsureRoleBuilderSchema();
-                SeedDefaultModuleRoles();
-                RegisterAllPagesFromFileSystem();
+                EnsureInitializedOnce();
                 BindClassificationPages();
                 BindAssignModules();
                 BindBuilderModules();
@@ -164,18 +164,22 @@ namespace CG_Dashboard
 
                         try
                         {
-                            var hrms = ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
-                            using (var hConn = new SqlConnection(hrms))
-                            using (var hCmd = new SqlCommand("SELECT TOP 1 BASE, Station FROM dbo.SLCG_Person WHERE NATIONAL_ID = @nic", hConn))
+                            var hrms = BarDatabaseHelper.GetHrmsConnectionString(3);
+                            if (!string.IsNullOrWhiteSpace(hrms))
                             {
-                                hCmd.Parameters.AddWithValue("@nic", nic);
-                                hConn.Open();
-                                using (var hRdr = hCmd.ExecuteReader())
+                                using (var hConn = new SqlConnection(hrms))
+                                using (var hCmd = new SqlCommand("SELECT TOP 1 BASE, Station FROM dbo.SLCG_Person WHERE NATIONAL_ID = @nic", hConn))
                                 {
-                                    if (hRdr.Read())
+                                    hCmd.CommandTimeout = 5;
+                                    hCmd.Parameters.AddWithValue("@nic", nic);
+                                    hConn.Open();
+                                    using (var hRdr = hCmd.ExecuteReader())
                                     {
-                                        if (!string.IsNullOrWhiteSpace(Convert.ToString(hRdr["BASE"]))) baseName = Convert.ToString(hRdr["BASE"]);
-                                        if (!string.IsNullOrWhiteSpace(Convert.ToString(hRdr["Station"]))) stationName = Convert.ToString(hRdr["Station"]);
+                                        if (hRdr.Read())
+                                        {
+                                            if (!string.IsNullOrWhiteSpace(Convert.ToString(hRdr["BASE"]))) baseName = Convert.ToString(hRdr["BASE"]);
+                                            if (!string.IsNullOrWhiteSpace(Convert.ToString(hRdr["Station"]))) stationName = Convert.ToString(hRdr["Station"]);
+                                        }
                                     }
                                 }
                             }
@@ -201,8 +205,14 @@ namespace CG_Dashboard
                         bool isPending = string.Equals((status ?? "").Trim(), "Pending", StringComparison.OrdinalIgnoreCase);
                         pnlPendingApprovalBox.Visible = isPending || string.Equals(Request.QueryString["approve"], "1", StringComparison.OrdinalIgnoreCase);
                         btnApplyRoleOnly.Visible = !pnlPendingApprovalBox.Visible;
-                        BindAssignRoles();
-                        BindBarLocations(nic);
+                        var activeRolesByModule = GetUserActiveRolesByModule(login);
+                        foreach (var spec in GetAssignModuleSpecs())
+                        {
+                            if (spec.ModuleCheckBox != null)
+                                spec.ModuleCheckBox.Checked = activeRolesByModule.ContainsKey(spec.ModuleName);
+                        }
+                        BindAssignRoles(activeRolesByModule);
+                        BindBarLocations(nic, true);
                         LoadAssignedRolesBadge(login);
                         LoadDepartmentWisePermissions(login);
                     }
@@ -235,6 +245,19 @@ namespace CG_Dashboard
             if (gvBuilderFunctionalities.Rows.Count == 0)
             {
                 BindBuilderFunctionalities(null);
+            }
+        }
+
+        private void EnsureInitializedOnce()
+        {
+            if (_schemaAndSeedInitialized) return;
+            lock (_initLock)
+            {
+                if (_schemaAndSeedInitialized) return;
+                EnsureRoleBuilderSchema();
+                SeedDefaultModuleRoles();
+                RegisterAllPagesFromFileSystem();
+                _schemaAndSeedInitialized = true;
             }
         }
 
@@ -459,6 +482,59 @@ END";
                             Tuple.Create("/Bill_Reports.aspx", "Reports", true, false),
                             Tuple.Create("/Bill_Search.aspx", "Search Bill", true, false)
                         }
+                    },
+                    new
+                    {
+                        Name = "Kit Admin",
+                        Module = "Kit Management System",
+                        Desc = "Full access to Kit Speed Access Hub, Register Kit Item & Oncharge Item",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, true),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Operator",
+                        Module = "Kit Management System",
+                        Desc = "Register kit items and process kit oncharge entries",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Viewer",
+                        Module = "Kit Management System",
+                        Desc = "Read-only access to Kit Management pages",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, false),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, false)
+                        }
+                    },
+                    new
+                    {
+                        Name = "System Administrator",
+                        Module = "User & Access Management",
+                        Desc = "Full system administration across Member Management, Permissions, Passwords & Activity Logs",
+                        IsAdmin = true,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Member_Management.aspx", "Member Management (User Registration Requests)", true, true),
+                            Tuple.Create("/Permission_Management.aspx", "Permission & Role Management", true, true),
+                            Tuple.Create("/Password_Management.aspx", "Password Management", true, true),
+                            Tuple.Create("/User_Activity_Log.aspx", "User Activity Log", true, true)
+                        }
                     }
                 };
 
@@ -508,20 +584,107 @@ END";
             catch { }
         }
 
-        private List<string> GetSelectedAssignModules()
+        private sealed class AssignModuleSpec
         {
-            var mods = new List<string>();
-            if (chkModBar != null && chkModBar.Checked) mods.Add("Bar Management System");
-            if (chkModBill != null && chkModBill.Checked) mods.Add("Bill Management System");
-            if (chkModUserMgmt != null && chkModUserMgmt.Checked) mods.Add("User & Access Management");
-            return mods;
+            public string ModuleName;
+            public string DisplayName;
+            public CheckBox ModuleCheckBox;
+            public Panel ConfigPanel;
+            public DropDownList RoleDropDown;
+            public Label DescLabel;
+        }
+
+        private AssignModuleSpec[] GetAssignModuleSpecs()
+        {
+            return new[]
+            {
+                new AssignModuleSpec
+                {
+                    ModuleName = "Bar Management System",
+                    DisplayName = "Bar Management System",
+                    ModuleCheckBox = chkModBar,
+                    ConfigPanel = pnlConfigBar,
+                    RoleDropDown = ddlRoleBar,
+                    DescLabel = lblDescBar
+                },
+                new AssignModuleSpec
+                {
+                    ModuleName = "Bill Management System",
+                    DisplayName = "Bill Management System",
+                    ModuleCheckBox = chkModBill,
+                    ConfigPanel = pnlConfigBill,
+                    RoleDropDown = ddlRoleBill,
+                    DescLabel = lblDescBill
+                },
+                new AssignModuleSpec
+                {
+                    ModuleName = "Kit Management System",
+                    DisplayName = "Kit Management System",
+                    ModuleCheckBox = chkModKit,
+                    ConfigPanel = pnlConfigKit,
+                    RoleDropDown = ddlRoleKit,
+                    DescLabel = lblDescKit
+                },
+                new AssignModuleSpec
+                {
+                    ModuleName = "User & Access Management",
+                    DisplayName = "Total System Administration",
+                    ModuleCheckBox = chkModUserMgmt,
+                    ConfigPanel = pnlConfigAdmin,
+                    RoleDropDown = ddlRoleAdmin,
+                    DescLabel = lblDescAdmin
+                }
+            };
+        }
+
+        private List<AssignModuleSpec> GetCheckedAssignSpecs()
+        {
+            return GetAssignModuleSpecs()
+                .Where(s => s.ModuleCheckBox != null && s.ModuleCheckBox.Checked)
+                .ToList();
+        }
+
+        private Dictionary<string, int> GetUserActiveRolesByModule(string login)
+        {
+            var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(login)) return map;
+
+            try
+            {
+                using (var conn = new SqlConnection(connStr))
+                using (var cmd = new SqlCommand(@"
+                    SELECT r.ModuleName, ur.RoleID
+                    FROM dbo.UserRoles ur
+                    INNER JOIN dbo.Roles r ON r.RoleID = ur.RoleID
+                    WHERE ur.LoginID = @login AND ur.IsActive = 1 AND r.IsActive = 1 AND r.ModuleName IS NOT NULL
+                    ORDER BY ur.ModifiedDate DESC, ur.CreatedDate DESC, ur.RoleID DESC", conn))
+                {
+                    cmd.Parameters.AddWithValue("@login", login.Trim());
+                    conn.Open();
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            string mod = Convert.ToString(rdr[0]);
+                            if (!string.IsNullOrWhiteSpace(mod) && !map.ContainsKey(mod))
+                            {
+                                map[mod] = Convert.ToInt32(rdr[1]);
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return map;
         }
 
         private void BindAssignModules()
         {
-            if (chkModBar != null) chkModBar.Checked = true;
-            if (chkModBill != null) chkModBill.Checked = false;
-            if (chkModUserMgmt != null) chkModUserMgmt.Checked = false;
+            foreach (var spec in GetAssignModuleSpecs())
+            {
+                if (spec.ModuleCheckBox != null) spec.ModuleCheckBox.Checked = false;
+            }
+            BindAssignRoles();
         }
 
         private void BindBuilderModules()
@@ -529,20 +692,23 @@ END";
             ddlBuilderModule.Items.Clear();
             ddlBuilderModule.Items.Add(new ListItem("Bar Management System", "Bar Management System"));
             ddlBuilderModule.Items.Add(new ListItem("Bill Management System", "Bill Management System"));
+            ddlBuilderModule.Items.Add(new ListItem("Kit Management System", "Kit Management System"));
             ddlBuilderModule.Items.Add(new ListItem("Total System Administration", "User & Access Management"));
         }
 
         protected void ModuleSelection_CheckedChanged(object sender, EventArgs e)
         {
             BindAssignRoles();
-            BindBarLocations(ViewState["SelectedNic"] as string);
+            BindBarLocations(ViewState["SelectedNic"] as string, false);
         }
 
-        private void BindBarLocations(string nic)
+        private void BindBarLocations(string nic, bool forceReload)
         {
+            if (forceReload) cblBarLocations.Items.Clear();
             bool showBar = chkModBar != null && chkModBar.Checked;
             pnlBarLocations.Visible = showBar;
             if (!showBar) return;
+            if (!forceReload && cblBarLocations.Items.Count > 0) return;
 
             var grantedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (!string.IsNullOrWhiteSpace(nic))
@@ -585,91 +751,254 @@ END";
             catch { }
         }
 
-        private void BindAssignRoles()
+        private void BindAssignRoles(Dictionary<string, int> preselectedByModule = null)
         {
-            var mods = GetSelectedAssignModules();
-            ddlAssignRole.Items.Clear();
-            ddlAssignRole.Items.Add(new ListItem("-- Select Role --", ""));
-            if (mods.Count > 0)
+            var rolesByModule = new Dictionary<string, List<Tuple<int, string, string>>>(StringComparer.OrdinalIgnoreCase);
+            using (var conn = new SqlConnection(connStr))
+            using (var cmd = new SqlCommand(
+                "SELECT RoleID, RoleName, ISNULL(ModuleName, '') AS ModuleName, ISNULL(Description, '') AS Description FROM dbo.Roles WHERE IsActive = 1 AND ModuleName IS NOT NULL ORDER BY ModuleName, RoleName", conn))
             {
-                using (var conn = new SqlConnection(connStr))
-                using (var cmd = new SqlCommand(
-                    "SELECT RoleID, RoleName, ISNULL(ModuleName, '') AS ModuleName FROM dbo.Roles WHERE IsActive = 1 AND ModuleName IS NOT NULL ORDER BY ModuleName, RoleName", conn))
+                conn.Open();
+                using (var rdr = cmd.ExecuteReader())
                 {
-                    conn.Open();
-                    using (var rdr = cmd.ExecuteReader())
+                    while (rdr.Read())
                     {
-                        while (rdr.Read())
+                        string mod = Convert.ToString(rdr["ModuleName"]);
+                        List<Tuple<int, string, string>> list;
+                        if (!rolesByModule.TryGetValue(mod, out list))
                         {
-                            string mod = Convert.ToString(rdr["ModuleName"]);
-                            if (!mods.Contains(mod, StringComparer.OrdinalIgnoreCase)) continue;
-                            string text = mods.Count > 1 ? $"{mod} - {rdr["RoleName"]}" : Convert.ToString(rdr["RoleName"]);
-                            ddlAssignRole.Items.Add(new ListItem(text, Convert.ToString(rdr["RoleID"])));
+                            list = new List<Tuple<int, string, string>>();
+                            rolesByModule[mod] = list;
                         }
+                        list.Add(Tuple.Create(
+                            Convert.ToInt32(rdr["RoleID"]),
+                            Convert.ToString(rdr["RoleName"]),
+                            Convert.ToString(rdr["Description"])));
                     }
                 }
             }
+
+            bool anyChecked = false;
+            foreach (var spec in GetAssignModuleSpecs())
+            {
+                bool isChecked = spec.ModuleCheckBox != null && spec.ModuleCheckBox.Checked;
+                if (spec.ConfigPanel != null) spec.ConfigPanel.Visible = isChecked;
+                if (isChecked) anyChecked = true;
+
+                if (spec.RoleDropDown == null) continue;
+
+                string targetRoleVal = "";
+                int preRoleId;
+                if (preselectedByModule != null && preselectedByModule.TryGetValue(spec.ModuleName, out preRoleId) && preRoleId > 0)
+                {
+                    targetRoleVal = preRoleId.ToString();
+                }
+                else if (isChecked && !string.IsNullOrEmpty(spec.RoleDropDown.SelectedValue))
+                {
+                    targetRoleVal = spec.RoleDropDown.SelectedValue;
+                }
+
+                spec.RoleDropDown.Items.Clear();
+                spec.RoleDropDown.Items.Add(new ListItem("-- Select Role --", ""));
+
+                var descByRoleId = new Dictionary<string, string>();
+                List<Tuple<int, string, string>> modRoles;
+                if (rolesByModule.TryGetValue(spec.ModuleName, out modRoles))
+                {
+                    foreach (var r in modRoles)
+                    {
+                        string ridStr = r.Item1.ToString();
+                        spec.RoleDropDown.Items.Add(new ListItem(r.Item2, ridStr));
+                        descByRoleId[ridStr] = r.Item3 ?? "";
+                    }
+                }
+
+                if (isChecked && !string.IsNullOrEmpty(targetRoleVal) && spec.RoleDropDown.Items.FindByValue(targetRoleVal) != null)
+                {
+                    spec.RoleDropDown.SelectedValue = targetRoleVal;
+                }
+
+                if (spec.DescLabel != null)
+                {
+                    string selectedDesc;
+                    spec.DescLabel.Text = isChecked && descByRoleId.TryGetValue(spec.RoleDropDown.SelectedValue ?? "", out selectedDesc)
+                        ? Server.HtmlEncode(selectedDesc)
+                        : "";
+                }
+            }
+
+            pnlRoleConfigSection.Visible = anyChecked;
+            pnlNoModuleSelected.Visible = !anyChecked;
+            pnlBarLocations.Visible = chkModBar != null && chkModBar.Checked;
             BindRolePreview();
         }
 
-        protected void ddlAssignRole_SelectedIndexChanged(object sender, EventArgs e)
+        protected void ModuleRole_SelectedIndexChanged(object sender, EventArgs e)
         {
+            UpdateRoleDescriptions();
             BindRolePreview();
+        }
+
+        private void UpdateRoleDescriptions()
+        {
+            var checkedSpecs = GetCheckedAssignSpecs();
+            var selectedIds = new List<int>();
+            foreach (var spec in checkedSpecs)
+            {
+                int rid;
+                if (spec.RoleDropDown != null && int.TryParse(spec.RoleDropDown.SelectedValue, out rid) && rid > 0)
+                    selectedIds.Add(rid);
+                else if (spec.DescLabel != null)
+                    spec.DescLabel.Text = "";
+            }
+
+            if (selectedIds.Count == 0) return;
+
+            var descMap = new Dictionary<int, string>();
+            using (var conn = new SqlConnection(connStr))
+            using (var cmd = conn.CreateCommand())
+            {
+                var paramNames = new List<string>();
+                for (int i = 0; i < selectedIds.Count; i++)
+                {
+                    string p = "@rid" + i;
+                    paramNames.Add(p);
+                    cmd.Parameters.AddWithValue(p, selectedIds[i]);
+                }
+                cmd.CommandText = $"SELECT RoleID, ISNULL(Description, '') FROM dbo.Roles WHERE RoleID IN ({string.Join(",", paramNames)})";
+                conn.Open();
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    while (rdr.Read()) descMap[Convert.ToInt32(rdr[0])] = Convert.ToString(rdr[1]) ?? "";
+                }
+            }
+
+            foreach (var spec in checkedSpecs)
+            {
+                int rid;
+                string desc;
+                if (spec.DescLabel != null && spec.RoleDropDown != null &&
+                    int.TryParse(spec.RoleDropDown.SelectedValue, out rid) &&
+                    descMap.TryGetValue(rid, out desc))
+                {
+                    spec.DescLabel.Text = Server.HtmlEncode(desc);
+                }
+            }
         }
 
         private void BindRolePreview()
         {
-            var mods = GetSelectedAssignModules();
-            var allFuncs = new List<PageItem>();
-            foreach (var m in mods)
+            var checkedSpecs = GetCheckedAssignSpecs();
+            if (checkedSpecs.Count == 0)
             {
-                allFuncs.AddRange(GetModuleFunctionalities(m));
+                gvRolePreview.DataSource = null;
+                gvRolePreview.DataBind();
+                pnlRolePreview.Visible = false;
+                return;
             }
-            var roleGrants = new Dictionary<string, Tuple<bool, bool>>(StringComparer.OrdinalIgnoreCase);
 
-            int roleId;
-            if (int.TryParse(ddlAssignRole.SelectedValue, out roleId) && roleId > 0)
+            var roleIdByModule = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            bool needsUserPermFallback = false;
+            foreach (var spec in checkedSpecs)
+            {
+                int rid;
+                if (spec.RoleDropDown != null && int.TryParse(spec.RoleDropDown.SelectedValue, out rid) && rid > 0)
+                    roleIdByModule[spec.ModuleName] = rid;
+                else
+                    needsUserPermFallback = true;
+            }
+
+            var grantsByRoleId = new Dictionary<int, Dictionary<string, Tuple<bool, bool>>>();
+            var userPermFallback = new Dictionary<string, Tuple<bool, bool>>(StringComparer.OrdinalIgnoreCase);
+            string selectedNic = ViewState["SelectedNic"] as string;
+
+            if (roleIdByModule.Count > 0 || (needsUserPermFallback && !string.IsNullOrWhiteSpace(selectedNic)))
             {
                 using (var conn = new SqlConnection(connStr))
                 {
                     conn.Open();
-                    using (var cmdDesc = new SqlCommand("SELECT Description FROM dbo.Roles WHERE RoleID = @rid", conn))
+                    if (roleIdByModule.Count > 0)
                     {
-                        cmdDesc.Parameters.AddWithValue("@rid", roleId);
-                        lblAssignRoleDesc.Text = Server.HtmlEncode(Convert.ToString(cmdDesc.ExecuteScalar()) ?? "");
+                        using (var cmd = conn.CreateCommand())
+                        {
+                            var roleIds = roleIdByModule.Values.Distinct().ToList();
+                            var pNames = new List<string>();
+                            for (int i = 0; i < roleIds.Count; i++)
+                            {
+                                string p = "@r" + i;
+                                pNames.Add(p);
+                                cmd.Parameters.AddWithValue(p, roleIds[i]);
+                            }
+                            cmd.CommandText = $"SELECT RoleID, PageUrl, AllowAccess, AllowActions FROM dbo.ModuleRoleFunctionalities WHERE RoleID IN ({string.Join(",", pNames)})";
+                            using (var rdr = cmd.ExecuteReader())
+                            {
+                                while (rdr.Read())
+                                {
+                                    int rid = Convert.ToInt32(rdr[0]);
+                                    Dictionary<string, Tuple<bool, bool>> map;
+                                    if (!grantsByRoleId.TryGetValue(rid, out map))
+                                    {
+                                        map = new Dictionary<string, Tuple<bool, bool>>(StringComparer.OrdinalIgnoreCase);
+                                        grantsByRoleId[rid] = map;
+                                    }
+                                    map[Convert.ToString(rdr[1])] = Tuple.Create(Convert.ToBoolean(rdr[2]), Convert.ToBoolean(rdr[3]));
+                                }
+                            }
+                        }
                     }
 
-                    using (var cmd = new SqlCommand(
-                        "SELECT PageUrl, AllowAccess, AllowActions FROM dbo.ModuleRoleFunctionalities WHERE RoleID = @rid", conn))
+                    if (needsUserPermFallback && !string.IsNullOrWhiteSpace(selectedNic))
                     {
-                        cmd.Parameters.AddWithValue("@rid", roleId);
-                        using (var rdr = cmd.ExecuteReader())
+                        using (var cmdU = new SqlCommand(
+                            "SELECT PageUrl, AllowAccess, AllowActions FROM dbo.UserPagePermissions WHERE NIC_Number = @nic", conn))
                         {
-                            while (rdr.Read())
+                            cmdU.Parameters.AddWithValue("@nic", selectedNic.Trim());
+                            using (var rdr = cmdU.ExecuteReader())
                             {
-                                roleGrants[Convert.ToString(rdr[0])] = Tuple.Create(Convert.ToBoolean(rdr[1]), Convert.ToBoolean(rdr[2]));
+                                while (rdr.Read())
+                                {
+                                    string norm = PermissionManager.NormalizeUrl(Convert.ToString(rdr[0]));
+                                    if (!string.IsNullOrEmpty(norm))
+                                        userPermFallback[norm] = Tuple.Create(Convert.ToBoolean(rdr[1]), Convert.ToBoolean(rdr[2]));
+                                }
                             }
                         }
                     }
                 }
             }
-            else
-            {
-                lblAssignRoleDesc.Text = "";
-            }
 
             var dt = new DataTable();
+            dt.Columns.Add("ModuleName", typeof(string));
             dt.Columns.Add("PageName", typeof(string));
             dt.Columns.Add("PageUrl", typeof(string));
             dt.Columns.Add("AllowAccess", typeof(bool));
             dt.Columns.Add("AllowActions", typeof(bool));
 
-            foreach (var f in allFuncs)
+            foreach (var spec in checkedSpecs)
             {
-                Tuple<bool, bool> grant;
-                bool acc = roleGrants.TryGetValue(f.PageUrl, out grant) && grant.Item1;
-                bool act = acc && grant != null && grant.Item2;
-                dt.Rows.Add(f.PageName, f.PageUrl, acc, act);
+                int selectedRoleId;
+                Dictionary<string, Tuple<bool, bool>> roleGrants = null;
+                bool hasSelectedRole = roleIdByModule.TryGetValue(spec.ModuleName, out selectedRoleId)
+                    && grantsByRoleId.TryGetValue(selectedRoleId, out roleGrants);
+
+                foreach (var f in GetModuleFunctionalities(spec.ModuleName))
+                {
+                    Tuple<bool, bool> grant = null;
+                    bool found = false;
+                    if (hasSelectedRole)
+                    {
+                        found = !string.IsNullOrEmpty(f.PageUrl) && roleGrants.TryGetValue(f.PageUrl, out grant);
+                    }
+                    else if (!roleIdByModule.ContainsKey(spec.ModuleName))
+                    {
+                        string normFallbackKey = PermissionManager.NormalizeUrl(f.PageUrl);
+                        found = !string.IsNullOrEmpty(normFallbackKey) && userPermFallback.TryGetValue(normFallbackKey, out grant);
+                    }
+
+                    bool acc = found && grant != null && grant.Item1;
+                    bool act = acc && grant != null && grant.Item2;
+                    dt.Rows.Add(spec.DisplayName, f.PageName, f.PageUrl, acc, act);
+                }
             }
 
             gvRolePreview.DataSource = dt;
@@ -753,14 +1082,40 @@ END";
                 return;
             }
 
-            int roleId;
-            if (!int.TryParse(ddlAssignRole.SelectedValue, out roleId) || roleId <= 0)
+            var checkedSpecs = GetCheckedAssignSpecs();
+            if (checkedSpecs.Count == 0)
             {
                 lblMessage.CssClass = "text-danger font-weight-bold";
-                lblMessage.Text = "Please select a module and user role first.";
-                ShowSwal("Select Role", "Please select a module and user role first.", "warning");
+                lblMessage.Text = "Please select at least one system module first.";
+                ShowSwal("Select System", "Please select at least one system module first.", "warning");
                 return;
             }
+
+            var selectedAssignments = new List<Tuple<AssignModuleSpec, int>>();
+            var missingRoles = new List<string>();
+            foreach (var spec in checkedSpecs)
+            {
+                int rid;
+                if (spec.RoleDropDown != null && int.TryParse(spec.RoleDropDown.SelectedValue, out rid) && rid > 0)
+                    selectedAssignments.Add(Tuple.Create(spec, rid));
+                else
+                    missingRoles.Add(spec.DisplayName);
+            }
+
+            if (missingRoles.Count > 0)
+            {
+                string missingMsg = "Please select a role for: " + string.Join(", ", missingRoles) + ".";
+                lblMessage.CssClass = "text-danger font-weight-bold";
+                lblMessage.Text = Server.HtmlEncode(missingMsg);
+                ShowSwal("Select Role", missingMsg, "warning");
+                return;
+            }
+
+            var priorActiveModules = new HashSet<string>(
+                GetUserActiveRolesByModule(selectedLogin).Keys,
+                StringComparer.OrdinalIgnoreCase);
+
+            var assignedLabels = new List<string>();
 
             try
             {
@@ -771,17 +1126,28 @@ END";
                     {
                         try
                         {
-                            bool isAdminRole = false;
-                            string roleName = "";
-                            using (var cmdR = new SqlCommand("SELECT RoleName, ISNULL(IsAdminRole, 0) FROM dbo.Roles WHERE RoleID = @rid", conn, tx))
+                            bool anyAdminRole = false;
+                            var roleInfoMap = new Dictionary<int, Tuple<string, bool>>();
+                            var pNames = new List<string>();
+                            using (var cmdR = conn.CreateCommand())
                             {
-                                cmdR.Parameters.AddWithValue("@rid", roleId);
+                                cmdR.Transaction = tx;
+                                for (int i = 0; i < selectedAssignments.Count; i++)
+                                {
+                                    string p = "@rid" + i;
+                                    pNames.Add(p);
+                                    cmdR.Parameters.AddWithValue(p, selectedAssignments[i].Item2);
+                                }
+                                cmdR.CommandText = $"SELECT RoleID, RoleName, ISNULL(IsAdminRole, 0) FROM dbo.Roles WHERE RoleID IN ({string.Join(",", pNames)})";
                                 using (var rdr = cmdR.ExecuteReader())
                                 {
-                                    if (rdr.Read())
+                                    while (rdr.Read())
                                     {
-                                        roleName = Convert.ToString(rdr[0]);
-                                        isAdminRole = Convert.ToBoolean(rdr[1]);
+                                        int rid = Convert.ToInt32(rdr[0]);
+                                        string rname = Convert.ToString(rdr[1]);
+                                        bool isAdm = Convert.ToBoolean(rdr[2]);
+                                        if (isAdm) anyAdminRole = true;
+                                        roleInfoMap[rid] = Tuple.Create(rname, isAdm);
                                     }
                                 }
                             }
@@ -796,7 +1162,7 @@ END";
                                 }
                             }
 
-                            if (isAdminRole && !PermissionManager.IsProtectedSuperAdminNic(selectedNic))
+                            if (anyAdminRole && !PermissionManager.IsProtectedSuperAdminNic(selectedNic))
                             {
                                 using (var cmdUt = new SqlCommand(
                                     "UPDATE dbo.Member_Sign_Up SET User_type = 'Admin' WHERE NIC_Number = @nic", conn, tx))
@@ -806,16 +1172,80 @@ END";
                                 }
                             }
 
-                            using (var cmdUr = new SqlCommand(@"
+                            foreach (var item in selectedAssignments)
+                            {
+                                string modName = item.Item1.ModuleName;
+                                int rid = item.Item2;
+                                string rname = roleInfoMap.ContainsKey(rid)
+                                    ? roleInfoMap[rid].Item1
+                                    : item.Item1.RoleDropDown.SelectedItem.Text;
+                                assignedLabels.Add($"{item.Item1.DisplayName}: {rname}");
+
+                                using (var cmdDeact = new SqlCommand(@"
+                                    UPDATE ur SET IsActive = 0, ModifiedBy = @by, ModifiedDate = GETDATE()
+                                    FROM dbo.UserRoles ur
+                                    INNER JOIN dbo.Roles r ON r.RoleID = ur.RoleID
+                                    WHERE ur.LoginID = @login AND r.ModuleName = @mod AND ur.RoleID <> @rid AND ur.IsActive = 1", conn, tx))
+                                {
+                                    cmdDeact.Parameters.AddWithValue("@login", selectedLogin);
+                                    cmdDeact.Parameters.AddWithValue("@mod", modName);
+                                    cmdDeact.Parameters.AddWithValue("@rid", rid);
+                                    cmdDeact.Parameters.AddWithValue("@by", currentLogin);
+                                    cmdDeact.ExecuteNonQuery();
+                                }
+
+                                using (var cmdUr = new SqlCommand(@"
 IF NOT EXISTS (SELECT 1 FROM dbo.UserRoles WHERE LoginID = @login AND RoleID = @rid)
     INSERT INTO dbo.UserRoles (LoginID, RoleID, IsActive, CreatedBy, CreatedDate) VALUES (@login, @rid, 1, @by, GETDATE())
 ELSE
     UPDATE dbo.UserRoles SET IsActive = 1, ModifiedBy = @by, ModifiedDate = GETDATE() WHERE LoginID = @login AND RoleID = @rid", conn, tx))
+                                {
+                                    cmdUr.Parameters.AddWithValue("@login", selectedLogin);
+                                    cmdUr.Parameters.AddWithValue("@rid", rid);
+                                    cmdUr.Parameters.AddWithValue("@by", currentLogin);
+                                    cmdUr.ExecuteNonQuery();
+                                }
+                            }
+
+                            foreach (var spec in GetAssignModuleSpecs())
                             {
-                                cmdUr.Parameters.AddWithValue("@login", selectedLogin);
-                                cmdUr.Parameters.AddWithValue("@rid", roleId);
-                                cmdUr.Parameters.AddWithValue("@by", currentLogin);
-                                cmdUr.ExecuteNonQuery();
+                                bool isStillChecked = checkedSpecs.Any(c => string.Equals(c.ModuleName, spec.ModuleName, StringComparison.OrdinalIgnoreCase));
+                                if (isStillChecked || !priorActiveModules.Contains(spec.ModuleName)) continue;
+
+                                using (var cmdDeactMod = new SqlCommand(@"
+                                    UPDATE ur SET IsActive = 0, ModifiedBy = @by, ModifiedDate = GETDATE()
+                                    FROM dbo.UserRoles ur
+                                    INNER JOIN dbo.Roles r ON r.RoleID = ur.RoleID
+                                    WHERE ur.LoginID = @login AND r.ModuleName = @mod AND ur.IsActive = 1", conn, tx))
+                                {
+                                    cmdDeactMod.Parameters.AddWithValue("@login", selectedLogin);
+                                    cmdDeactMod.Parameters.AddWithValue("@mod", spec.ModuleName);
+                                    cmdDeactMod.Parameters.AddWithValue("@by", currentLogin);
+                                    cmdDeactMod.ExecuteNonQuery();
+                                }
+
+                                foreach (var f in GetModuleFunctionalities(spec.ModuleName))
+                                {
+                                    string normUrl = PermissionManager.NormalizeUrl(f.PageUrl);
+                                    if (string.IsNullOrEmpty(normUrl)) continue;
+                                    using (var cmdRevoke = new SqlCommand(
+                                        "UPDATE dbo.UserPagePermissions SET AllowAccess = 0, AllowActions = 0, ModifiedBy = @by, ModifiedDate = GETDATE() WHERE NIC_Number = @nic AND PageUrl = @url", conn, tx))
+                                    {
+                                        cmdRevoke.Parameters.AddWithValue("@nic", selectedNic);
+                                        cmdRevoke.Parameters.AddWithValue("@url", normUrl);
+                                        cmdRevoke.Parameters.AddWithValue("@by", currentLogin);
+                                        cmdRevoke.ExecuteNonQuery();
+                                    }
+                                }
+
+                                if (string.Equals(spec.ModuleName, "Bar Management System", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    using (var delLoc = new SqlCommand("DELETE FROM dbo.UserBarLocations WHERE NIC_Number = @nic", conn, tx))
+                                    {
+                                        delLoc.Parameters.AddWithValue("@nic", selectedNic);
+                                        delLoc.ExecuteNonQuery();
+                                    }
+                                }
                             }
 
                             var funcs = new List<Tuple<string, bool, bool>>();
@@ -873,12 +1303,13 @@ ELSE
                                 }
                             }
 
+                            string summary = string.Join("; ", assignedLabels);
                             using (var audit = new SqlCommand(
                                 "INSERT INTO dbo.PermissionAuditLog (TargetLoginID, ActionType, PermissionDetails, PerformedBy) VALUES (@t, @a, @d, @by)", conn, tx))
                             {
                                 audit.Parameters.AddWithValue("@t", selectedLogin);
                                 audit.Parameters.AddWithValue("@a", activateAccount ? "ApproveAndAssignRole" : "AssignRole");
-                                audit.Parameters.AddWithValue("@d", $"Modules: {string.Join(", ", GetSelectedAssignModules())}, Role: {roleName}");
+                                audit.Parameters.AddWithValue("@d", summary);
                                 audit.Parameters.AddWithValue("@by", currentLogin);
                                 audit.ExecuteNonQuery();
                             }
@@ -894,12 +1325,13 @@ ELSE
                 }
 
                 SelectUser(selectedLogin);
+                string rolesSummary = string.Join("; ", assignedLabels);
                 lblMessage.CssClass = "text-success font-weight-bold";
                 string okMsg = activateAccount
-                    ? $"Approved & activated {selectedLogin} with role {ddlAssignRole.SelectedItem.Text}."
-                    : $"Applied role {ddlAssignRole.SelectedItem.Text} to {selectedLogin}.";
+                    ? $"Approved & activated {selectedLogin} with role(s): {rolesSummary}."
+                    : $"Applied role(s) [{rolesSummary}] to {selectedLogin}.";
                 lblMessage.Text = Server.HtmlEncode(okMsg);
-                ShowSwal(activateAccount ? "Approved & Activated" : "Role Applied", okMsg, "success");
+                ShowSwal(activateAccount ? "Approved & Activated" : "Role(s) Applied", okMsg, "success");
             }
             catch (Exception ex)
             {
@@ -1144,7 +1576,9 @@ ELSE
 
         private void LoadDepartmentWisePermissions(string login)
         {
-            RegisterAllPagesFromFileSystem();
+            // Page files only change on deployment (which restarts the app), and
+            // EnsureInitializedOnce() already registers them once per app start.
+            EnsureInitializedOnce();
 
             var dtPages = new DataTable();
             using (var conn = new SqlConnection(connStr))

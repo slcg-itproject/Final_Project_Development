@@ -11,4 +11,16 @@
     toggle.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
     password.focus();
   });
+
+  var form = document.getElementById('form1');
+  var signInBtn = document.getElementById('Button1');
+  if (form && signInBtn) {
+    form.addEventListener('submit', function () {
+      if (form.checkValidity && !form.checkValidity()) return;
+      window.setTimeout(function () {
+        signInBtn.disabled = true;
+        signInBtn.value = 'Signing in...';
+      }, 0);
+    });
+  }
 }());

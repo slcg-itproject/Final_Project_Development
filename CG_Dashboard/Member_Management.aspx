@@ -1,5 +1,7 @@
 ﻿<%@ Page Title="Member Management" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Member_Management.aspx.cs" Inherits="CG_Dashboard.Member_Management" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="datatables/css/dataTables.dataTables.min.css" rel="stylesheet" />
+    <script src="datatables/js/dataTables.min.js"></script>
     <style>
         /* Custom Styles */
         :root {
