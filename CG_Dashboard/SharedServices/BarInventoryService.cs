@@ -623,7 +623,7 @@ namespace CG_Dashboard
                 if (sellingPrice <= 0)
                 {
                     using (var cmd = new SqlCommand(@"
-                        SELECT ISNULL(DefaultCostPrice,0), ISNULL(SellingPrice,0)
+                        SELECT ISNULL(CurrentPurchasePrice,0), ISNULL(CurrentSalesPrice,0)
                         FROM dbo.Bar_Items WHERE ItemID=@item", conn, tx))
                     {
                         cmd.Parameters.AddWithValue("@item", itemId);

@@ -131,7 +131,7 @@
 
         <!-- TAB 1: MONTHLY BILL CONSOLIDATION -->
         <asp:Panel ID="pnlConsolidation" runat="server" Visible="true">
-            <div class="card shadow-sm border-primary mb-4">
+            <div id="divConsolidationRunCard" runat="server" class="card shadow-sm border-primary mb-4">
                 <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
                     <strong class="fs-6"><i class="fas fa-sync-alt me-1"></i> Run Cross-Station Monthly Bill Consolidation</strong>
                 </div>
@@ -206,7 +206,7 @@
         <!-- TAB 2: DIRECT PAYMENT RECEIPT -->
         <asp:Panel ID="pnlDirectPayment" runat="server" Visible="false">
             <div class="row g-3">
-                <div class="col-lg-5">
+                <div id="divDirectPayFormCol" runat="server" class="col-lg-5">
                     <div class="card shadow-sm border-success">
                         <div class="card-header bg-success text-white py-2 d-flex justify-content-between align-items-center flex-wrap">
                             <strong class="fs-6"><i class="fas fa-cash-register mr-1"></i> Record Member Direct Payment</strong>
@@ -275,7 +275,7 @@
                     </div>
                 </div>
 
-                <div class="col-lg-7">
+                <div id="divRecentSettlementsCol" runat="server" class="col-lg-7">
                     <div class="card shadow-sm border-secondary h-100">
                         <div class="card-header bg-secondary text-white py-2 d-flex justify-content-between align-items-center flex-wrap">
                             <strong class="fs-6"><i class="fas fa-history mr-1"></i> Recent Direct Settlements</strong>
@@ -379,7 +379,7 @@
                 <div class="card-body bg-light">
                     <asp:Panel ID="pnlHistSearchWrap" runat="server" DefaultButton="btnHistSearchCustomer">
                         <div class="row align-items-end">
-                            <div class="col-lg-3 mb-2 mb-lg-0">
+                            <div id="divHistSearchCol" runat="server" class="col-lg-3 mb-2 mb-lg-0">
                                 <label class="font-weight-bold small text-secondary mb-1">Search Person (Official No, Name, NIC) <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <asp:TextBox ID="txtHistCustomerSearch" runat="server" CssClass="form-control" placeholder="Official No, Name, or NIC..."></asp:TextBox>
@@ -458,7 +458,7 @@
                                     NIC: <asp:Label ID="lblHistCustNIC" runat="server"></asp:Label>
                                 </div>
                             </div>
-                            <div class="mt-2 mt-md-0">
+                            <div id="divHistExportActions" runat="server" class="mt-2 mt-md-0">
                                 <button type="button" class="btn btn-outline-secondary btn-sm font-weight-bold mr-1" onclick="printMemberHistory();">
                                     <i class="fas fa-print mr-1"></i> Print Statement
                                 </button>

@@ -73,6 +73,15 @@ namespace CG_Dashboard
                     LoadRecentRecoveries();
                     FocusControlByClientId(txtMemberSearch, false);
                 }
+                else if (pageMode == "myrecovery")
+                {
+                    divSystemSwitcher.Visible = false;
+                    SetActiveTab(4);
+                    if (divHistSearchCol != null) divHistSearchCol.Visible = false;
+                    if (divHistExportActions != null) divHistExportActions.Visible = false;
+                    ToggleHistoryFilterInputs();
+                    LoadLoggedInUserHistory(nic);
+                }
                 else if (pageMode == "cashio")
                 {
                     ShowCashPaymentReceivePanel();
@@ -95,12 +104,24 @@ namespace CG_Dashboard
                     LoadRecentRecoveries();
                 }
             }
+
+            if (string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase))
+            {
+                divSystemSwitcher.Visible = false;
+                var searchCol = (Control)divHistSearchCol ?? pnlHistSearchWrap?.FindControl("divHistSearchCol");
+                if (searchCol != null) searchCol.Visible = false;
+                if (txtHistCustomerSearch != null) txtHistCustomerSearch.Visible = false;
+                if (btnHistSearchCustomer != null) btnHistSearchCustomer.Visible = false;
+                var exportCol = (Control)divHistExportActions ?? pnlMemberHistory?.FindControl("divHistExportActions");
+                if (exportCol != null) exportCol.Visible = false;
+                if (divHistCustomerSelectRow != null) divHistCustomerSelectRow.Visible = false;
+            }
         }
 
         private string ResolveQueryPageMode()
         {
             string m = (Request.QueryString["mode"] ?? "").Trim().ToLowerInvariant();
-            if (m == "consumption" || m == "cash" || m == "recovery" || m == "cashio" || m == "admin" || m == "messsub")
+            if (m == "consumption" || m == "cash" || m == "recovery" || m == "myrecovery" || m == "cashio" || m == "admin" || m == "messsub")
             {
                 return m;
             }
@@ -126,6 +147,16 @@ namespace CG_Dashboard
 
             hlBackToQuickAccess.Visible = (activeSystem == BarDatabaseHelper.SystemOfficers);
             hlBackToCashHub.Visible = (pageMode == "recovery" || pageMode == "cashio");
+            if (divConsolidationRunCard != null) divConsolidationRunCard.Visible = (pageMode != "myrecovery");
+            if (btnExportBillsExcel != null) btnExportBillsExcel.Visible = (pageMode != "myrecovery");
+            if (divHistSearchCol != null) divHistSearchCol.Visible = (pageMode != "myrecovery");
+            if (divHistExportActions != null) divHistExportActions.Visible = (pageMode != "myrecovery");
+            if (pageMode == "myrecovery")
+            {
+                hlBackToQuickAccess.Visible = true;
+                hlBackToQuickAccess.NavigateUrl = "~/Individual_Portal_Quick_Access.aspx";
+                hlBackToQuickAccess.ToolTip = "Back to Individual Portal";
+            }
             hlBackToCashHub.NavigateUrl = $"~/Bar_Settlement_Recovery.aspx?bar={activeSystem}&mode=cash";
             hlBackToAdminHub.Visible = (pageMode == "messsub");
             hlBackToAdminHub.NavigateUrl = $"~/Bar_Settlement_Recovery.aspx?bar={activeSystem}&mode=admin";
@@ -149,6 +180,11 @@ namespace CG_Dashboard
             {
                 lblPageTitle.Text = $"{systemDisplay} - Individual Recovery";
                 lblPageSubtitle.InnerText = "Search a member to inspect pending monthly bills and record direct recovery payments";
+            }
+            else if (pageMode == "myrecovery")
+            {
+                lblPageTitle.Text = $"{systemDisplay} - Individual Consumption";
+                lblPageSubtitle.InnerText = "View-only individual Credit (Monthly Account) & Cash transactions, liquor/items consumed, and previous months history";
             }
             else if (pageMode == "cashio")
             {
@@ -258,34 +294,23 @@ namespace CG_Dashboard
             try
             {
                 ddlRecoveryPrinters.Items.Clear();
+                ddlRecoveryPrinters.Items.Add(new ListItem("Bar PC Local Printer (Browser Print)", "__BROWSER_PRINT__"));
 
-                string defaultPrinter = "";
                 try
                 {
-                    defaultPrinter = new PrinterSettings().PrinterName;
+                    foreach (string printer in PrinterSettings.InstalledPrinters)
+                    {
+                        ddlRecoveryPrinters.Items.Add(new ListItem($"{printer} (Server)", printer));
+                    }
                 }
                 catch { }
 
-                if (PrinterSettings.InstalledPrinters.Count == 0)
-                {
-                    ddlRecoveryPrinters.Items.Add(new ListItem("-- No Printers Found --", ""));
-                    return;
-                }
-
-                foreach (string printer in PrinterSettings.InstalledPrinters)
-                {
-                    bool isDefault = !string.IsNullOrEmpty(defaultPrinter) &&
-                                     string.Equals(printer, defaultPrinter, StringComparison.OrdinalIgnoreCase);
-                    string displayName = isDefault ? $"{printer} (Default)" : printer;
-                    ddlRecoveryPrinters.Items.Add(new ListItem(displayName, printer));
-                }
-
                 string savedPrinter = Session["SelectedPosPrinter"] as string;
-                string target = !string.IsNullOrEmpty(savedPrinter) ? savedPrinter : defaultPrinter;
-                if (!string.IsNullOrEmpty(target) && ddlRecoveryPrinters.Items.FindByValue(target) != null)
-                {
-                    ddlRecoveryPrinters.SelectedValue = target;
-                }
+                string target = !string.IsNullOrEmpty(savedPrinter) &&
+                    ddlRecoveryPrinters.Items.FindByValue(savedPrinter) != null
+                    ? savedPrinter
+                    : "__BROWSER_PRINT__";
+                ddlRecoveryPrinters.SelectedValue = target;
 
                 string savedWidth = Session["SelectedThermalPaperSize"] as string;
                 if (!string.IsNullOrEmpty(savedWidth) && ddlRecoveryPaperSize.Items.FindByValue(savedWidth) != null)
@@ -296,7 +321,9 @@ namespace CG_Dashboard
             catch (Exception ex)
             {
                 ddlRecoveryPrinters.Items.Clear();
-                ddlRecoveryPrinters.Items.Add(new ListItem("Printer error: " + ex.Message, ""));
+                ddlRecoveryPrinters.Items.Add(new ListItem("Bar PC Local Printer (Browser Print)", "__BROWSER_PRINT__"));
+                ddlRecoveryPrinters.SelectedValue = "__BROWSER_PRINT__";
+                System.Diagnostics.Trace.TraceWarning("Recovery printer detection note: " + ex.Message);
             }
         }
 
@@ -630,6 +657,11 @@ namespace CG_Dashboard
 
         private void LoadMonthlyBillsGrid()
         {
+            bool isIndividualView = string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase);
+            string userNic = (Session["NIC_Number"] as string ?? "").Trim();
+            string currMonth = DateTime.Today.ToString("yyyy-MM");
+            string prevMonth = DateTime.Today.AddMonths(-1).ToString("yyyy-MM");
+
             string monthYear = txtBillingMonth.Text.Trim();
             if (string.IsNullOrEmpty(monthYear)) monthYear = DateTime.Now.ToString("yyyy-MM");
 
@@ -639,7 +671,26 @@ namespace CG_Dashboard
                 {
                     conn.Open();
                     EnsureMessSubSchema(conn, null);
-                    string sql = @"
+                    string sql = isIndividualView
+                        ? @"
+                        SELECT 
+                            BillID, 
+                            BillingMonthYear, 
+                            CustomerOfficialNo, 
+                            CustomerName, 
+                            PreviousOutstanding, 
+                            CurrentConsumption, 
+                            ISNULL(MessSubAmount, 0) AS MessSubAmount,
+                            ConsolidatedTotal, 
+                            DirectPaidAmount, 
+                            ConfirmedSalaryDeduction, 
+                            PendingRecoveryBalance, 
+                            BillStatus 
+                        FROM dbo.Bar_Monthly_Bills 
+                        WHERE LTRIM(RTRIM(ISNULL(CustomerNIC, ''))) = LTRIM(RTRIM(@nic))
+                          AND BillingMonthYear IN (@currMonth, @prevMonth)
+                        ORDER BY BillingMonthYear DESC"
+                        : @"
                         SELECT 
                             BillID, 
                             BillingMonthYear, 
@@ -659,7 +710,16 @@ namespace CG_Dashboard
 
                     using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {
-                        cmd.Parameters.AddWithValue("@mYear", monthYear);
+                        if (isIndividualView)
+                        {
+                            cmd.Parameters.AddWithValue("@nic", userNic);
+                            cmd.Parameters.AddWithValue("@currMonth", currMonth);
+                            cmd.Parameters.AddWithValue("@prevMonth", prevMonth);
+                        }
+                        else
+                        {
+                            cmd.Parameters.AddWithValue("@mYear", monthYear);
+                        }
                         SqlDataAdapter da = new SqlDataAdapter(cmd);
                         DataTable dt = new DataTable();
                         da.Fill(dt);
@@ -683,14 +743,32 @@ namespace CG_Dashboard
 
         protected void gvMonthlyBills_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName != "ViewBreakdown" && e.CommandName != "ViewHistory") return;
+
+            long billId = Convert.ToInt64(e.CommandArgument);
+            if (string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase))
+            {
+                string userNic = (Session["NIC_Number"] as string ?? "").Trim();
+                using (SqlConnection conn = BarDatabaseHelper.GetBarConnection())
+                using (SqlCommand cmd = new SqlCommand("SELECT COUNT(1) FROM dbo.Bar_Monthly_Bills WHERE BillID = @id AND LTRIM(RTRIM(ISNULL(CustomerNIC, ''))) = LTRIM(RTRIM(@nic))", conn))
+                {
+                    cmd.Parameters.AddWithValue("@id", billId);
+                    cmd.Parameters.AddWithValue("@nic", userNic);
+                    conn.Open();
+                    if (Convert.ToInt32(cmd.ExecuteScalar()) <= 0)
+                    {
+                        ShowAlert("You can only view your own Wardroom Bar bill details.", "warning");
+                        return;
+                    }
+                }
+            }
+
             if (e.CommandName == "ViewBreakdown")
             {
-                long billId = Convert.ToInt64(e.CommandArgument);
                 LoadStationBreakdownModal(billId);
             }
             else if (e.CommandName == "ViewHistory")
             {
-                long billId = Convert.ToInt64(e.CommandArgument);
                 OpenMemberHistoryFromBill(billId);
             }
         }
@@ -1034,7 +1112,27 @@ namespace CG_Dashboard
                     conn.Open();
                     int locId = BarDatabaseHelper.GetOrCreateLocationId(conn, BarDatabaseHelper.GetCurrentOperatorStation());
 
-                    string sql = @"
+                    string pageMode = GetPageMode();
+                    bool isIndividualView = string.Equals(pageMode, "myrecovery", StringComparison.OrdinalIgnoreCase);
+                    string userNic = (Session["NIC_Number"] as string ?? "").Trim();
+                    DateTime prevMonthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1);
+
+                    string sql = isIndividualView
+                        ? @"
+                        SELECT TOP 50 
+                            RecoveryID,
+                            RecoveryReceiptNo, 
+                            CreatedDate, 
+                            CustomerOfficialNo, 
+                            PaymentType, 
+                            AmountReceived, 
+                            ISNULL(RecoveryStatus, 'Confirmed') AS RecoveryStatus,
+                            OperatorLoginID 
+                        FROM dbo.Bar_Recoveries 
+                        WHERE LTRIM(RTRIM(ISNULL(CustomerNIC, ''))) = LTRIM(RTRIM(@nic))
+                          AND CreatedDate >= @prevMonthStart
+                        ORDER BY RecoveryID DESC"
+                        : @"
                         SELECT TOP 20 
                             RecoveryID,
                             RecoveryReceiptNo, 
@@ -1050,7 +1148,15 @@ namespace CG_Dashboard
 
                     using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {
-                        cmd.Parameters.AddWithValue("@locId", locId);
+                        if (isIndividualView)
+                        {
+                            cmd.Parameters.AddWithValue("@nic", userNic);
+                            cmd.Parameters.AddWithValue("@prevMonthStart", prevMonthStart);
+                        }
+                        else
+                        {
+                            cmd.Parameters.AddWithValue("@locId", locId);
+                        }
                         SqlDataAdapter da = new SqlDataAdapter(cmd);
                         DataTable dt = new DataTable();
                         da.Fill(dt);
@@ -1087,8 +1193,9 @@ namespace CG_Dashboard
             var btnPrint = (e.Row.FindControl("btnPrintRecentRecovery") ?? e.Row.FindControl("btnPrevPrintRecovery")) as LinkButton;
             var btnVoid = (e.Row.FindControl("btnVoidRecentRecovery") ?? e.Row.FindControl("btnPrevVoidRecovery")) as LinkButton;
 
+            bool isIndividualView = string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase);
             if (btnPrint != null) btnPrint.Visible = !isReversed;
-            if (btnVoid != null) btnVoid.Visible = !isReversed && PermissionManager.CanPerformActionsForCurrentUser(
+            if (btnVoid != null) btnVoid.Visible = !isIndividualView && !isReversed && PermissionManager.CanPerformActionsForCurrentUser(
                 $"Bar_Settlement_Recovery.aspx?bar={BarDatabaseHelper.GetActiveBarSystem()}");
         }
 
@@ -1110,9 +1217,12 @@ namespace CG_Dashboard
         protected void btnShowPreviousRecoveries_Click(object sender, EventArgs e)
         {
             lblPrevRecModalAlert.Text = "";
+            bool isIndividualView = string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase);
             if (string.IsNullOrWhiteSpace(txtPrevRecFromDate.Text))
             {
-                txtPrevRecFromDate.Text = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
+                txtPrevRecFromDate.Text = isIndividualView
+                    ? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1).ToString("yyyy-MM-dd")
+                    : DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
             }
             if (string.IsNullOrWhiteSpace(txtPrevRecToDate.Text))
             {
@@ -1157,6 +1267,9 @@ namespace CG_Dashboard
                     conn.Open();
                     int locId = BarDatabaseHelper.GetOrCreateLocationId(conn, BarDatabaseHelper.GetCurrentOperatorStation());
 
+                    bool isIndividualView = string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase);
+                    string userNic = (Session["NIC_Number"] as string ?? "").Trim();
+
                     string sql = @"
                         SELECT TOP 200
                             r.RecoveryID,
@@ -1169,9 +1282,17 @@ namespace CG_Dashboard
                             ISNULL(r.RecoveryStatus, 'Confirmed') AS RecoveryStatus,
                             ISNULL(r.OperatorLoginID, '') AS OperatorLoginID
                         FROM dbo.Bar_Recoveries r
-                        WHERE r.ProcessingLocationID = @locId
-                          AND r.CreatedDate >= @fromDt
+                        WHERE r.CreatedDate >= @fromDt
                           AND r.CreatedDate < @toEx";
+
+                    if (isIndividualView)
+                    {
+                        sql += " AND LTRIM(RTRIM(ISNULL(r.CustomerNIC, ''))) = LTRIM(RTRIM(@nic))";
+                    }
+                    else
+                    {
+                        sql += " AND r.ProcessingLocationID = @locId";
+                    }
 
                     if (!string.IsNullOrEmpty(q))
                     {
@@ -1188,7 +1309,14 @@ namespace CG_Dashboard
 
                     using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {
-                        cmd.Parameters.AddWithValue("@locId", locId);
+                        if (isIndividualView)
+                        {
+                            cmd.Parameters.AddWithValue("@nic", userNic);
+                        }
+                        else
+                        {
+                            cmd.Parameters.AddWithValue("@locId", locId);
+                        }
                         cmd.Parameters.AddWithValue("@fromDt", fromDt.Date);
                         cmd.Parameters.AddWithValue("@toEx", toDt.Date.AddDays(1));
                         if (!string.IsNullOrEmpty(q))
@@ -1210,6 +1338,11 @@ namespace CG_Dashboard
 
         private void OpenVoidRecoveryModal(long recoveryId)
         {
+            if (string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase))
+            {
+                ShowAlert("Voiding transactions is not permitted in Individual view-only mode.", "warning");
+                return;
+            }
             string activeSystem = BarDatabaseHelper.GetActiveBarSystem();
             if (!PermissionManager.CanPerformActionsForCurrentUser($"Bar_Settlement_Recovery.aspx?bar={activeSystem}"))
             {
@@ -1540,7 +1673,12 @@ namespace CG_Dashboard
                         ddlHistCustomerResults.Items.Clear();
                         string val = $"{nic}|{off}|{name}|All Stations|Member";
                         ddlHistCustomerResults.Items.Add(new ListItem($"[MEMBER] {off} - {name}", val));
-                        divHistCustomerSelectRow.Visible = true;
+                        divHistCustomerSelectRow.Visible = !string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase);
+                        if (string.Equals(GetPageMode(), "myrecovery", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hlBackToQuickAccess.NavigateUrl = $"~/Bar_Settlement_Recovery.aspx?bar={BarDatabaseHelper.GetActiveBarSystem()}&mode=myrecovery";
+                            hlBackToQuickAccess.Text = "<i class='fas fa-arrow-left mr-1'></i> Back to My Bills";
+                        }
                         SelectHistCustomerFromValue(val);
                     }
                 }
@@ -1779,6 +1917,33 @@ namespace CG_Dashboard
             {
                 SelectHistCustomerFromValue(ddlHistCustomerResults.SelectedValue);
             }
+        }
+
+        private void LoadLoggedInUserHistory(string userNic)
+        {
+            string nic = (userNic ?? "").Trim();
+            if (string.IsNullOrEmpty(nic)) return;
+
+            string offNo = nic;
+            string name = Session["Name_with_Initials"] as string ?? nic;
+            string station = BarDatabaseHelper.GetCurrentOperatorStation() ?? "-";
+            string rank = "-";
+
+            try
+            {
+                var hrmsMap = BarDatabaseHelper.LookupHrmsPersonsByNics(new[] { nic });
+                if (hrmsMap != null && hrmsMap.TryGetValue(nic, out var person) && person != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(person.CombinedOfficialNo)) offNo = person.CombinedOfficialNo;
+                    if (!string.IsNullOrWhiteSpace(person.DisplayName)) name = person.DisplayName;
+                    if (!string.IsNullOrWhiteSpace(person.Station)) station = person.Station;
+                    if (!string.IsNullOrWhiteSpace(person.RankRate)) rank = person.RankRate;
+                }
+            }
+            catch { }
+
+            divHistCustomerSelectRow.Visible = false;
+            SelectHistCustomerFromValue($"{nic}|{offNo}|{name}|{station}|{rank}");
         }
 
         private void SelectHistCustomerFromValue(string val)
@@ -3013,9 +3178,16 @@ namespace CG_Dashboard
             }
         }
 
+        private static volatile bool _messSubSchemaChecked;
+        private static readonly object _messSubSchemaLock = new object();
+
         private void EnsureMessSubSchema(SqlConnection conn, SqlTransaction tran)
         {
-            string sql = @"
+            if (_messSubSchemaChecked) return;
+            lock (_messSubSchemaLock)
+            {
+                if (_messSubSchemaChecked) return;
+                string sql = @"
                 IF OBJECT_ID('dbo.Bar_Monthly_Mess_Subscriptions', 'U') IS NULL
                 BEGIN
                     CREATE TABLE dbo.Bar_Monthly_Mess_Subscriptions (
@@ -3045,9 +3217,11 @@ namespace CG_Dashboard
                     ALTER TABLE dbo.Bar_Monthly_Bills ADD MessSubAmount DECIMAL(18,2) NOT NULL DEFAULT 0.00;
                 END;";
 
-            using (SqlCommand cmd = new SqlCommand(sql, conn, tran))
-            {
-                cmd.ExecuteNonQuery();
+                using (SqlCommand cmd = new SqlCommand(sql, conn, tran))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+                _messSubSchemaChecked = true;
             }
         }
 

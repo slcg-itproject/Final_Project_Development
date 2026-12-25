@@ -111,6 +111,8 @@ namespace CG_Dashboard
                                     if (item.Table.Columns.Contains("PurchaseUnit") && !string.IsNullOrWhiteSpace(Convert.ToString(item["PurchaseUnit"])))
                                         purchaseUnit = Convert.ToString(item["PurchaseUnit"]).Trim();
                                     string salesUnit = rd.GetString(1);
+                                    if (item.Table.Columns.Contains("SalesUnit") && !string.IsNullOrWhiteSpace(Convert.ToString(item["SalesUnit"])))
+                                        salesUnit = Convert.ToString(item["SalesUnit"]).Trim();
                                     decimal bottle = rd.GetDecimal(2);
                                     decimal tot = rd.GetDecimal(3);
                                     if (salesUnit.Equals("Tot", StringComparison.OrdinalIgnoreCase) && tot <= 0)
@@ -315,6 +317,8 @@ namespace CG_Dashboard
                                     if (item.Table.Columns.Contains("PurchaseUnit") && !string.IsNullOrWhiteSpace(Convert.ToString(item["PurchaseUnit"])))
                                         purchaseUnit = Convert.ToString(item["PurchaseUnit"]).Trim();
                                     string salesUnit = rd.GetString(1);
+                                    if (item.Table.Columns.Contains("SalesUnit") && !string.IsNullOrWhiteSpace(Convert.ToString(item["SalesUnit"])))
+                                        salesUnit = Convert.ToString(item["SalesUnit"]).Trim();
                                     decimal bottle = rd.GetDecimal(2);
                                     decimal tot = rd.GetDecimal(3);
                                     if (salesUnit.Equals("Tot", StringComparison.OrdinalIgnoreCase) && tot <= 0)

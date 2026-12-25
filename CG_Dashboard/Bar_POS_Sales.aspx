@@ -286,26 +286,31 @@
                     </div>
                 </div>
 
-                <!-- UNREGISTERED MEMBER MANUAL ENTRY (FOR MONTHLY ACCOUNT WHEN NOT IN HRMS) -->
+                <!-- NON-MEMBER / UNREGISTERED MANUAL ENTRY (FOR MONTHLY ACCOUNT & SHARED BILL) -->
                 <div id="pnlUnregisteredMonthlyCustomer" runat="server" visible="false" class="w-100 mt-2 pt-2 border-top">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col-md-4 pr-md-2 mb-2 mb-md-0">
-                            <div class="input-group input-group-sm">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text font-weight-bold text-warning bg-dark"><i class="fas fa-user-edit mr-1"></i>Unregistered</span>
+                    <asp:Panel ID="pnlUnregisteredInput" runat="server" DefaultButton="btnUseUnregMember">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col-md-4 pr-md-2 mb-2 mb-md-0">
+                                <div class="input-group input-group-sm">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text font-weight-bold text-warning bg-dark"><i class="fas fa-user-edit mr-1"></i>Non-Member</span>
+                                    </div>
+                                    <asp:TextBox ID="txtUnregName" runat="server" CssClass="form-control" MaxLength="150" placeholder="Full Name *"></asp:TextBox>
                                 </div>
-                                <asp:TextBox ID="txtUnregOfficialNo" runat="server" CssClass="form-control" MaxLength="50" placeholder="Official Number *"></asp:TextBox>
+                            </div>
+                            <div class="col-md-3 pr-md-2 mb-2 mb-md-0">
+                                <asp:TextBox ID="txtUnregOfficialNo" runat="server" CssClass="form-control form-control-sm" MaxLength="50" placeholder="Official No *"></asp:TextBox>
+                            </div>
+                            <div class="col-md-3 pr-md-2 mb-2 mb-md-0">
+                                <asp:TextBox ID="txtUnregNIC" runat="server" CssClass="form-control form-control-sm" MaxLength="50" placeholder="NIC No (Optional)"></asp:TextBox>
+                            </div>
+                            <div class="col-md-2">
+                                <asp:LinkButton ID="btnUseUnregMember" runat="server" CssClass="btn btn-sm btn-warning font-weight-bold btn-block" OnClick="btnUseUnregMember_Click" CausesValidation="false">
+                                    <i class="fas fa-check mr-1"></i>Use &amp; Continue
+                                </asp:LinkButton>
                             </div>
                         </div>
-                        <div class="col-md-5 pr-md-2 mb-2 mb-md-0">
-                            <asp:TextBox ID="txtUnregName" runat="server" CssClass="form-control form-control-sm" MaxLength="150" placeholder="Full Name *"></asp:TextBox>
-                        </div>
-                        <div class="col-md-3">
-                            <asp:LinkButton ID="btnUseUnregMember" runat="server" CssClass="btn btn-sm btn-warning font-weight-bold btn-block" OnClick="btnUseUnregMember_Click" CausesValidation="false">
-                                <i class="fas fa-check mr-1"></i>Use &amp; Continue
-                            </asp:LinkButton>
-                        </div>
-                    </div>
+                    </asp:Panel>
                 </div>
             </div>
 
@@ -788,6 +793,7 @@
                         <div class="mb-3">
                             <label class="pos-kpi-label mb-1">Thermal Receipt Printer</label>
                             <asp:DropDownList ID="ddlPosPrinters" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlPosPrinters_SelectedIndexChanged" CssClass="form-control"></asp:DropDownList>
+                            <small class="text-muted d-block mt-1">Use <strong>Bar PC Local Printer</strong> when accessing from a remote browser at the bar premises to print directly to the printer connected to this PC.</small>
                         </div>
                         <div class="mb-1">
                             <label class="pos-kpi-label mb-1">Thermal Paper Roll Size</label>
@@ -884,6 +890,9 @@
             </div>
         </div>
     </div>
+
+    <asp:HiddenField ID="hfPosPrinterMode" runat="server" Value="__BROWSER_PRINT__" />
+    <asp:HiddenField ID="hfPosPaperSize" runat="server" Value="80mm" />
 
     <!-- MODAL: CUSTOMER BILL PREVIEW & PRINT -->
     <div id="pnlPosBillModal" runat="server" visible="false" class="no-print pos-clean-wrap">
@@ -1000,7 +1009,7 @@
                             <i class="fas fa-desktop mr-1"></i> Browser Print
                         </button>
                         <div>
-                            <asp:LinkButton ID="btnPrintBillThermal" runat="server" CssClass="btn btn-primary btn-sm font-weight-bold mr-1" OnClick="btnPrintBillThermal_Click" CausesValidation="false">
+                            <asp:LinkButton ID="btnPrintBillThermal" runat="server" CssClass="btn btn-primary btn-sm font-weight-bold mr-1" OnClientClick="return handlePosPrintBillClick();" OnClick="btnPrintBillThermal_Click" CausesValidation="false">
                                 <i class="fas fa-print mr-1"></i> Print Bill
                             </asp:LinkButton>
                             <asp:Button ID="btnCloseBillModal" runat="server" Text="Close" CssClass="btn btn-secondary btn-sm" OnClick="btnCloseBillModal_Click" CausesValidation="false" />
@@ -1150,12 +1159,24 @@
             chgEl.value = change.toFixed(2);
         }
 
+        function handlePosPrintBillClick() {
+            var modeEl = document.getElementById('<%= hfPosPrinterMode.ClientID %>');
+            var mode = modeEl ? modeEl.value : '__BROWSER_PRINT__';
+            if (!mode || mode === '__BROWSER_PRINT__') {
+                printPosBillArea();
+                return false;
+            }
+            return true;
+        }
+
         function printPosBillArea() {
             var area = document.getElementById('posBillPrintArea');
             if (!area) return;
 
             var rollDdl = document.getElementById('<%= ddlThermalPaperSize.ClientID %>');
-            var is58 = rollDdl && rollDdl.value === '58mm';
+            var rollHidden = document.getElementById('<%= hfPosPaperSize.ClientID %>');
+            var paperVal = (rollDdl && rollDdl.value) ? rollDdl.value : (rollHidden && rollHidden.value ? rollHidden.value : '80mm');
+            var is58 = paperVal === '58mm';
             var pageWidth = is58 ? '58mm' : '80mm';
             var bodyWidth = is58 ? '48mm' : '72mm';
             var fontSize = is58 ? '10px' : '11px';

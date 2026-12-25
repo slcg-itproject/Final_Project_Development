@@ -136,69 +136,64 @@ namespace CG_Dashboard
 
         #region POS Printer Configuration
 
+        private const string BrowserPrintMode = "__BROWSER_PRINT__";
+
         private void LoadAvailablePrinters()
         {
             try
             {
                 ddlPosPrinters.Items.Clear();
+                ddlPosPrinters.Items.Add(new ListItem("Bar PC Local Printer (Browser / Windows Print)", BrowserPrintMode));
 
-                string defaultPrinter = "";
                 try
                 {
-                    PrinterSettings ps = new PrinterSettings();
-                    defaultPrinter = ps.PrinterName;
+                    if (PrinterSettings.InstalledPrinters.Count > 0)
+                    {
+                        foreach (string printer in PrinterSettings.InstalledPrinters)
+                        {
+                            ddlPosPrinters.Items.Add(new ListItem($"{printer} (Server Printer)", printer));
+                        }
+                    }
                 }
                 catch { }
 
-                if (PrinterSettings.InstalledPrinters.Count == 0)
-                {
-                    ListItem noneItem = new ListItem("-- No Printers Installed / Found --", "");
-                    ddlPosPrinters.Items.Add(noneItem);
-                    return;
-                }
-
                 string savedPrinter = Session["SelectedPosPrinter"] as string;
+                string targetToSelect = !string.IsNullOrEmpty(savedPrinter) &&
+                    ddlPosPrinters.Items.FindByValue(savedPrinter) != null
+                    ? savedPrinter
+                    : BrowserPrintMode;
 
-                foreach (string printer in PrinterSettings.InstalledPrinters)
-                {
-                    bool isDefault = !string.IsNullOrEmpty(defaultPrinter) &&
-                                     string.Equals(printer, defaultPrinter, StringComparison.OrdinalIgnoreCase);
-                    string displayName = isDefault ? $"{printer} (Default Windows Printer)" : printer;
-
-                    ddlPosPrinters.Items.Add(new ListItem(displayName, printer));
-                }
-
-                // Restore saved printer from session or default to system default
-                string targetToSelect = !string.IsNullOrEmpty(savedPrinter) ? savedPrinter : defaultPrinter;
-                if (!string.IsNullOrEmpty(targetToSelect))
-                {
-                    if (ddlPosPrinters.Items.FindByValue(targetToSelect) != null)
-                    {
-                        ddlPosPrinters.SelectedValue = targetToSelect;
-                    }
-                }
+                ddlPosPrinters.SelectedValue = targetToSelect;
 
                 string savedWidth = Session["SelectedThermalPaperSize"] as string;
                 if (!string.IsNullOrEmpty(savedWidth) && ddlThermalPaperSize.Items.FindByValue(savedWidth) != null)
                 {
                     ddlThermalPaperSize.SelectedValue = savedWidth;
                 }
+
+                if (hfPosPrinterMode != null) hfPosPrinterMode.Value = ddlPosPrinters.SelectedValue;
+                if (hfPosPaperSize != null) hfPosPaperSize.Value = ddlThermalPaperSize.SelectedValue;
             }
             catch (Exception ex)
             {
                 ddlPosPrinters.Items.Clear();
-                ddlPosPrinters.Items.Add(new ListItem("Error detecting printers: " + ex.Message, ""));
+                ddlPosPrinters.Items.Add(new ListItem("Bar PC Local Printer (Browser / Windows Print)", BrowserPrintMode));
+                ddlPosPrinters.Items.Add(new ListItem("Server printer scan note: " + ex.Message, BrowserPrintMode));
+                ddlPosPrinters.SelectedValue = BrowserPrintMode;
+                if (hfPosPrinterMode != null) hfPosPrinterMode.Value = BrowserPrintMode;
             }
         }
 
         protected void ddlPosPrinters_SelectedIndexChanged(object sender, EventArgs e)
         {
             Session["SelectedPosPrinter"] = ddlPosPrinters.SelectedValue;
+            if (hfPosPrinterMode != null) hfPosPrinterMode.Value = ddlPosPrinters.SelectedValue;
         }
 
         protected void ddlThermalPaperSize_SelectedIndexChanged(object sender, EventArgs e)
         {
             Session["SelectedThermalPaperSize"] = ddlThermalPaperSize.SelectedValue;
+            if (hfPosPaperSize != null) hfPosPaperSize.Value = ddlThermalPaperSize.SelectedValue;
         }
 
         #endregion
@@ -936,97 +931,96 @@ namespace CG_Dashboard
         private void SearchCustomerInHRMS(string query)
         {
             string hrmsConnStr = BarDatabaseHelper.GetHrmsConnectionString(3);
-            if (string.IsNullOrEmpty(hrmsConnStr))
-            {
-                ShowAlert("HRMS database connection not configured.", "danger");
-                return;
-            }
+            bool hrmsAvailable = !string.IsNullOrEmpty(hrmsConnStr);
 
             string activeSystem = BarDatabaseHelper.GetActiveBarSystem();
             bool isOfficers = (activeSystem == BarDatabaseHelper.SystemOfficers);
 
             ddlCustomerResults.Items.Clear();
 
-            // 1. Search in SLCG_Person HRMS table
-            string sql = @"
-                SELECT TOP 25 
-                    NATIONAL_ID, 
-                    ISNULL(OFFICIAL_NO_Navy, '') AS OFFICIAL_NO_Navy, 
-                    ISNULL(OCGN_SLCG_number, '') AS OCGN_SLCG_number, 
-                    ISNULL(NAME_initial, '') AS NAME_initial, 
-                    ISNULL(NAME_surname, '') AS NAME_surname, 
-                    ISNULL(FULL_NAME, '') AS FULL_NAME, 
-                    ISNULL(RANK_RATE, '') AS RANK_RATE, 
-                    ISNULL(Station, '') AS Station, 
-                    ISNULL(SLCG_ID_TYPE, '') AS SLCG_ID_TYPE 
-                FROM dbo.SLCG_Person 
-                WHERE (OFFICIAL_NO_Navy LIKE @q 
-                    OR OCGN_SLCG_number LIKE @q 
-                    OR NATIONAL_ID LIKE @q 
-                    OR FULL_NAME LIKE @q 
-                    OR NAME_initial LIKE @q 
-                    OR NAME_surname LIKE @q) ";
-
-            if (isOfficers)
+            // 1. Search in SLCG_Person HRMS table (if HRMS is reachable/configured)
+            if (hrmsAvailable)
             {
-                sql += " AND (SLCG_ID_TYPE LIKE '%OCGN%') ";
-            }
-            else
-            {
-                sql += " AND (SLCG_ID_TYPE LIKE '%SCGN%') ";
-            }
+                string sql = @"
+                    SELECT TOP 25 
+                        NATIONAL_ID, 
+                        ISNULL(OFFICIAL_NO_Navy, '') AS OFFICIAL_NO_Navy, 
+                        ISNULL(OCGN_SLCG_number, '') AS OCGN_SLCG_number, 
+                        ISNULL(NAME_initial, '') AS NAME_initial, 
+                        ISNULL(NAME_surname, '') AS NAME_surname, 
+                        ISNULL(FULL_NAME, '') AS FULL_NAME, 
+                        ISNULL(RANK_RATE, '') AS RANK_RATE, 
+                        ISNULL(Station, '') AS Station, 
+                        ISNULL(SLCG_ID_TYPE, '') AS SLCG_ID_TYPE 
+                    FROM dbo.SLCG_Person 
+                    WHERE (OFFICIAL_NO_Navy LIKE @q 
+                        OR OCGN_SLCG_number LIKE @q 
+                        OR NATIONAL_ID LIKE @q 
+                        OR FULL_NAME LIKE @q 
+                        OR NAME_initial LIKE @q 
+                        OR NAME_surname LIKE @q) ";
 
-            sql += " ORDER BY CASE WHEN OFFICIAL_NO_Navy <> '' THEN OFFICIAL_NO_Navy ELSE OCGN_SLCG_number END";
-
-            try
-            {
-                using (SqlConnection conn = new SqlConnection(hrmsConnStr))
-                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                if (isOfficers)
                 {
-                    cmd.CommandTimeout = 5;
-                    cmd.Parameters.AddWithValue("@q", "%" + query + "%");
-                    conn.Open();
-                    SqlDataAdapter da = new SqlDataAdapter(cmd);
-                    DataTable dt = new DataTable();
-                    da.Fill(dt);
+                    sql += " AND (SLCG_ID_TYPE LIKE '%OCGN%') ";
+                }
+                else
+                {
+                    sql += " AND (SLCG_ID_TYPE LIKE '%SCGN%') ";
+                }
 
-                    foreach (DataRow r in dt.Rows)
+                sql += " ORDER BY CASE WHEN OFFICIAL_NO_Navy <> '' THEN OFFICIAL_NO_Navy ELSE OCGN_SLCG_number END";
+
+                try
+                {
+                    using (SqlConnection conn = new SqlConnection(hrmsConnStr))
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
                     {
-                        string rank = r["RANK_RATE"]?.ToString() ?? "";
-                        if (!isOfficers && !BarDatabaseHelper.IsSeniorSailorRank(rank))
+                        cmd.CommandTimeout = 5;
+                        cmd.Parameters.AddWithValue("@q", "%" + query + "%");
+                        conn.Open();
+                        SqlDataAdapter da = new SqlDataAdapter(cmd);
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+
+                        foreach (DataRow r in dt.Rows)
                         {
-                            continue; // Skip junior ratings
+                            string rank = r["RANK_RATE"]?.ToString() ?? "";
+                            if (!isOfficers && !BarDatabaseHelper.IsSeniorSailorRank(rank))
+                            {
+                                continue; // Skip junior ratings
+                            }
+
+                            string offNavy = r["OFFICIAL_NO_Navy"]?.ToString().Trim() ?? "";
+                            string ocgnNo = r["OCGN_SLCG_number"]?.ToString().Trim() ?? "";
+                            string offNo = !string.IsNullOrEmpty(offNavy) ? offNavy : ocgnNo;
+                            if (!string.IsNullOrEmpty(offNavy) && !string.IsNullOrEmpty(ocgnNo) && !offNavy.Equals(ocgnNo, StringComparison.OrdinalIgnoreCase))
+                            {
+                                offNo = $"{offNavy} ({ocgnNo})";
+                            }
+
+                            string init = r["NAME_initial"]?.ToString().Trim() ?? "";
+                            string surname = r["NAME_surname"]?.ToString().Trim() ?? "";
+                            string full = r["FULL_NAME"]?.ToString().Trim() ?? "";
+                            string name = (!string.IsNullOrEmpty(init) || !string.IsNullOrEmpty(surname)) ? $"{init} {surname}".Trim() : full;
+
+                            string nic = r["NATIONAL_ID"]?.ToString().Trim() ?? "";
+                            if (string.IsNullOrEmpty(nic) && !string.IsNullOrEmpty(offNo))
+                            {
+                                nic = "OFFNO-" + offNo;
+                            }
+                            string station = r["Station"]?.ToString().Trim() ?? "";
+
+                            string text = $"[MEMBER] {offNo} - {rank} {name} [{station}]";
+                            string val = $"{nic}|{offNo}|{rank} {name}|{station}|{rank}";
+                            ddlCustomerResults.Items.Add(new ListItem(text, val));
                         }
-
-                        string offNavy = r["OFFICIAL_NO_Navy"]?.ToString().Trim() ?? "";
-                        string ocgnNo = r["OCGN_SLCG_number"]?.ToString().Trim() ?? "";
-                        string offNo = !string.IsNullOrEmpty(offNavy) ? offNavy : ocgnNo;
-                        if (!string.IsNullOrEmpty(offNavy) && !string.IsNullOrEmpty(ocgnNo) && !offNavy.Equals(ocgnNo, StringComparison.OrdinalIgnoreCase))
-                        {
-                            offNo = $"{offNavy} ({ocgnNo})";
-                        }
-
-                        string init = r["NAME_initial"]?.ToString().Trim() ?? "";
-                        string surname = r["NAME_surname"]?.ToString().Trim() ?? "";
-                        string full = r["FULL_NAME"]?.ToString().Trim() ?? "";
-                        string name = (!string.IsNullOrEmpty(init) || !string.IsNullOrEmpty(surname)) ? $"{init} {surname}".Trim() : full;
-
-                        string nic = r["NATIONAL_ID"]?.ToString().Trim() ?? "";
-                        if (string.IsNullOrEmpty(nic) && !string.IsNullOrEmpty(offNo))
-                        {
-                            nic = "OFFNO-" + offNo;
-                        }
-                        string station = r["Station"]?.ToString().Trim() ?? "";
-
-                        string text = $"[MEMBER] {offNo} - {rank} {name} [{station}]";
-                        string val = $"{nic}|{offNo}|{rank} {name}|{station}|{rank}";
-                        ddlCustomerResults.Items.Add(new ListItem(text, val));
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                ShowAlert("Error searching personnel in HRMS: " + ex.Message, "danger");
+                catch (Exception ex)
+                {
+                    ShowAlert("Error searching personnel in HRMS: " + ex.Message, "danger");
+                }
             }
 
             // 2. Also search registered Visitor Customers in active Bar DB (skip in SharedBill mode since Monthly A/C split applies to personnel)
@@ -1115,21 +1109,51 @@ namespace CG_Dashboard
                 pnlCustomerDetails.Visible = false;
                 bool isDirectCash = string.Equals(rblCustomerType.SelectedValue, "DirectCash", StringComparison.OrdinalIgnoreCase);
                 bool isMonthly = string.Equals(rblCustomerType.SelectedValue, "MonthlyAccount", StringComparison.OrdinalIgnoreCase);
+                bool isShared = string.Equals(rblCustomerType.SelectedValue, "SharedBill", StringComparison.OrdinalIgnoreCase);
                 pnlCashCustomer.Visible = isDirectCash;
-                pnlUnregisteredMonthlyCustomer.Visible = isMonthly;
+                UpdateUnregisteredPanelForMode();
 
-                if (isMonthly)
+                if (isMonthly || isShared)
                 {
                     txtUnregOfficialNo.Text = query;
                     txtUnregName.Text = "";
-                    ShowAlert($"No matching personnel found in HRMS for '<strong>{Server.HtmlEncode(query)}</strong>'. Enter Official Number &amp; Name below to continue under Monthly Account.", "warning");
+                    txtUnregNIC.Text = "";
+                    string targetMode = isShared ? "add to Shared Bill" : "continue under Monthly Account";
+                    string msg = hrmsAvailable
+                        ? $"No matching personnel found in HRMS for '<strong>{Server.HtmlEncode(query)}</strong>'. Enter Non-Member details below to {targetMode}."
+                        : $"HRMS database is currently unavailable. You can still enter Non-Member details below to {targetMode}.";
+                    ShowAlert(msg, "warning");
                     FocusControlByClientId(txtUnregName, true);
                 }
                 else
                 {
-                    ShowAlert($"No matching personnel found for '<strong>{Server.HtmlEncode(query)}</strong>'.", "warning");
+                    string msg = hrmsAvailable
+                        ? $"No matching personnel found for '<strong>{Server.HtmlEncode(query)}</strong>'."
+                        : "HRMS database is currently unavailable and no matching visitor was found. You can proceed with Walk-In details below.";
+                    ShowAlert(msg, "warning");
                     FocusControlByClientId(txtCustomerSearch, true);
                 }
+            }
+        }
+
+        private void UpdateUnregisteredPanelForMode()
+        {
+            string mode = rblCustomerType.SelectedValue;
+            if (string.Equals(mode, "SharedBill", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlUnregisteredMonthlyCustomer.Visible = true;
+                btnUseUnregMember.Text = "<i class=\"fas fa-user-plus mr-1\"></i>Add to Shared";
+                btnUseUnregMember.CssClass = "btn btn-sm btn-success font-weight-bold btn-block";
+            }
+            else if (string.Equals(mode, "MonthlyAccount", StringComparison.OrdinalIgnoreCase))
+            {
+                pnlUnregisteredMonthlyCustomer.Visible = !pnlCustomerDetails.Visible;
+                btnUseUnregMember.Text = "<i class=\"fas fa-check mr-1\"></i>Use &amp; Continue";
+                btnUseUnregMember.CssClass = "btn btn-sm btn-warning font-weight-bold btn-block";
+            }
+            else
+            {
+                pnlUnregisteredMonthlyCustomer.Visible = false;
             }
         }
 
@@ -1137,29 +1161,46 @@ namespace CG_Dashboard
         {
             string offNo = txtUnregOfficialNo.Text.Trim().ToUpper();
             string name = txtUnregName.Text.Trim();
+            string nicInput = txtUnregNIC.Text.Trim().ToUpper();
 
             if (string.IsNullOrEmpty(offNo) || string.IsNullOrEmpty(name))
             {
-                ShowAlert("Please enter both Official Number and Full Name for the unregistered member.", "warning");
-                FocusControlByClientId(string.IsNullOrEmpty(offNo) ? txtUnregOfficialNo : txtUnregName, true);
+                ShowAlert("Please enter both Full Name and Official Number for the non-member.", "warning");
+                FocusControlByClientId(string.IsNullOrEmpty(name) ? txtUnregName : txtUnregOfficialNo, true);
                 return;
             }
 
             string cleanOffNo = System.Text.RegularExpressions.Regex.Replace(offNo, @"\s+", "");
-            lblCustTypeBadge.Text = "UNREGISTERED";
+            string custNIC = !string.IsNullOrEmpty(nicInput) ? nicInput : ("UNREG-" + cleanOffNo);
+
+            if (string.Equals(rblCustomerType.SelectedValue, "SharedBill", StringComparison.OrdinalIgnoreCase))
+            {
+                if (AddMemberToSharedBill(custNIC, offNo, name, "Non-Member / Manual", "Non-Member", showDuplicateAlert: true))
+                {
+                    txtUnregName.Text = "";
+                    txtUnregOfficialNo.Text = "";
+                    txtUnregNIC.Text = "";
+                    UpdateUnregisteredPanelForMode();
+                    ShowAlert($"<i class='fas fa-user-check mr-1'></i> Added Non-Member <strong>{Server.HtmlEncode(name)}</strong> to Shared Bill.", "success");
+                    FocusControlByClientId(txtUnregName, true);
+                }
+                return;
+            }
+
+            lblCustTypeBadge.Text = "NON-MEMBER";
             lblCustTypeBadge.CssClass = "badge badge-warning text-dark mr-1";
-            lblCustNIC.Text = "UNREG-" + cleanOffNo;
+            lblCustNIC.Text = custNIC;
             lblCustOfficialNo.Text = offNo;
             lblCustName.Text = name;
-            lblCustStation.Text = "Unregistered / Manual";
-            lblCustRank.Text = "Unregistered";
+            lblCustStation.Text = "Non-Member / Manual";
+            lblCustRank.Text = "Non-Member";
 
             pnlCustomerDetails.Visible = true;
             pnlUnregisteredMonthlyCustomer.Visible = false;
             pnlCashCustomer.Visible = false;
             divCustomerPrompt.Visible = false;
 
-            lblCustOutstanding.Text = "0.00";
+            LoadCustomerCurrentBill(custNIC);
             FocusControlByClientId(txtPosItemSearch, true);
         }
 
@@ -1205,6 +1246,7 @@ namespace CG_Dashboard
                 pnlCashCalculation.Visible = true;
                 pnlCustomerSearch.Visible = true;
                 pnlCashCustomer.Visible = false;
+                pnlUnregisteredMonthlyCustomer.Visible = false;
                 return;
             }
 
@@ -1233,6 +1275,10 @@ namespace CG_Dashboard
                 pnlCustomerDetails.Visible = true;
                 pnlCashCalculation.Visible = isDirectCash;
                 pnlCashCustomer.Visible = false;
+                if (!isSharedMode)
+                {
+                    pnlUnregisteredMonthlyCustomer.Visible = false;
+                }
             }
         }
 
@@ -1280,6 +1326,10 @@ namespace CG_Dashboard
             divCustomerPrompt.Visible = true;
             pnlCustomerDetails.Visible = false;
             pnlCashCustomer.Visible = string.Equals(rblCustomerType.SelectedValue, "DirectCash", StringComparison.OrdinalIgnoreCase);
+            txtUnregName.Text = "";
+            txtUnregOfficialNo.Text = "";
+            txtUnregNIC.Text = "";
+            UpdateUnregisteredPanelForMode();
             lblCustNIC.Text = "";
             lblCustOfficialNo.Text = "";
             lblCustName.Text = "";
@@ -2188,9 +2238,19 @@ namespace CG_Dashboard
                 custOffNo = lblCustOfficialNo.Text.Trim();
                 custName = lblCustName.Text.Trim();
 
+                if (string.IsNullOrEmpty(custNIC) && pnlUnregisteredMonthlyCustomer.Visible
+                    && !string.IsNullOrWhiteSpace(txtUnregOfficialNo.Text) && !string.IsNullOrWhiteSpace(txtUnregName.Text))
+                {
+                    custOffNo = txtUnregOfficialNo.Text.Trim().ToUpper();
+                    custName = txtUnregName.Text.Trim();
+                    string nicInput = txtUnregNIC.Text.Trim().ToUpper();
+                    string cleanOffNo = System.Text.RegularExpressions.Regex.Replace(custOffNo, @"\s+", "");
+                    custNIC = !string.IsNullOrEmpty(nicInput) ? nicInput : ("UNREG-" + cleanOffNo);
+                }
+
                 if (string.IsNullOrEmpty(custNIC))
                 {
-                    ShowAlert("Monthly Account sale requires customer identification. Please search and select an authorized member.", "danger");
+                    ShowAlert("Monthly Account sale requires customer identification. Please search and select an authorized member or enter Non-Member details.", "danger");
                     return;
                 }
             }
@@ -2751,6 +2811,15 @@ namespace CG_Dashboard
         private void ExecuteSaleReprint(long saleId, Action reloadAfter, Action<string, string> notify)
         {
             string printer = ddlPosPrinters.SelectedValue;
+            if (string.IsNullOrWhiteSpace(printer) || string.Equals(printer, BrowserPrintMode, StringComparison.Ordinal))
+            {
+                pnlTodaySalesModal.Visible = false;
+                pnlPreviousSalesModal.Visible = false;
+                LoadPosBillModal(saleId, isReprint: true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "autoPrintPosReprint_" + saleId, "setTimeout(printPosBillArea, 200);", true);
+                return;
+            }
+
             string paperWidth = ddlThermalPaperSize.SelectedValue;
             string printMsg = "";
             string rNo = "";
@@ -2790,6 +2859,12 @@ namespace CG_Dashboard
 
             bool isReprint = hfActiveBillIsReprint.Value == "1";
             string printer = ddlPosPrinters.SelectedValue;
+            if (string.IsNullOrWhiteSpace(printer) || string.Equals(printer, BrowserPrintMode, StringComparison.Ordinal))
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "clientPrintBill_" + saleId, "setTimeout(printPosBillArea, 150);", true);
+                return;
+            }
+
             string paperWidth = ddlThermalPaperSize.SelectedValue;
             string printMsg = "";
             string rNo = "";

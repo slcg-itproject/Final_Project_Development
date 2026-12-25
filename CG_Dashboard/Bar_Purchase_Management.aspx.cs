@@ -387,6 +387,7 @@ namespace CG_Dashboard
                 dt.Columns.Add("ItemID", typeof(int));
                 dt.Columns.Add("ItemName", typeof(string));
                 dt.Columns.Add("PurchaseUnit", typeof(string));
+                dt.Columns.Add("SalesUnit", typeof(string));
                 dt.Columns.Add("ReceivedQty", typeof(decimal));
                 dt.Columns.Add("StockTotsToAdd", typeof(decimal));
                 dt.Columns.Add("UnitCost", typeof(decimal));
@@ -509,12 +510,17 @@ namespace CG_Dashboard
                 InitInvoiceItemsTable();
                 dt = ViewState["InvoiceItemsTable"] as DataTable;
             }
+            if (!dt.Columns.Contains("SalesUnit"))
+            {
+                dt.Columns.Add("SalesUnit", typeof(string));
+            }
 
             // Check if already in list
             DataRow existing = null;
             foreach (DataRow r in dt.Rows)
             {
                 if (Convert.ToInt32(r["ItemID"]) == itemId &&
+                    string.Equals(Convert.ToString(r["PurchaseUnit"]), purchaseUnit, StringComparison.OrdinalIgnoreCase) &&
                     Convert.ToDecimal(r["UnitCost"]) == unitCost &&
                     Convert.ToDecimal(r["SellingPrice"]) == sellingPrice)
                 {
@@ -529,6 +535,7 @@ namespace CG_Dashboard
                 decimal newStock = Convert.ToDecimal(existing["StockTotsToAdd"]) + stockToAdd;
                 existing["ReceivedQty"] = newQty;
                 existing["StockTotsToAdd"] = newStock;
+                existing["SalesUnit"] = salesUnit;
                 existing["UnitCost"] = unitCost;
                 existing["SellingPrice"] = sellingPrice;
                 existing["SubTotal"] = newQty * unitCost;
@@ -539,6 +546,7 @@ namespace CG_Dashboard
                 nr["ItemID"] = itemId;
                 nr["ItemName"] = itemName;
                 nr["PurchaseUnit"] = purchaseUnit;
+                nr["SalesUnit"] = salesUnit;
                 nr["ReceivedQty"] = qty;
                 nr["StockTotsToAdd"] = stockToAdd;
                 nr["UnitCost"] = unitCost;

@@ -2951,9 +2951,16 @@ namespace CG_Dashboard
             LoadAvailableRecoveryMonthsDropdown();
         }
 
+        private static volatile bool _batchSchemaChecked;
+        private static readonly object _batchSchemaLock = new object();
+
         private void EnsureMonthlyRecoveryBatchSchema(SqlConnection conn, SqlTransaction tran = null)
         {
-            string sql = @"
+            if (_batchSchemaChecked) return;
+            lock (_batchSchemaLock)
+            {
+                if (_batchSchemaChecked) return;
+                string sql = @"
                 IF OBJECT_ID('dbo.Bar_Monthly_Recovery_Batches', 'U') IS NULL
                 BEGIN
                     CREATE TABLE dbo.Bar_Monthly_Recovery_Batches (
@@ -2995,9 +3002,11 @@ namespace CG_Dashboard
                 BEGIN
                     ALTER TABLE dbo.Bar_Monthly_Bills ADD BatchLocationID INT NULL;
                 END;";
-            using (SqlCommand cmd = new SqlCommand(sql, conn, tran))
-            {
-                cmd.ExecuteNonQuery();
+                using (SqlCommand cmd = new SqlCommand(sql, conn, tran))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+                _batchSchemaChecked = true;
             }
         }
 

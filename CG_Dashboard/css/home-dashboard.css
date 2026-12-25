@@ -211,6 +211,35 @@ body.home-dashboard .bar-speed-card:hover .bar-speed-cta {
     background: #0b3f5b;
 }
 
+/* External Navy Portal Speed Card Variant */
+body.home-dashboard .bar-speed-card-navy {
+    border-top-color: #b45309;
+}
+
+body.home-dashboard .bar-speed-card-navy:hover {
+    box-shadow: 0 12px 28px rgba(180, 83, 9, 0.14);
+    border-color: #fcd34d;
+    border-top-color: #b45309;
+}
+
+body.home-dashboard .bar-speed-card-navy .bar-speed-icon {
+    background: linear-gradient(135deg, #b45309, #d97706);
+    box-shadow: 0 4px 12px rgba(180, 83, 9, 0.24);
+}
+
+body.home-dashboard .bar-speed-card-navy .bar-speed-tag {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+body.home-dashboard .bar-speed-card-navy .bar-speed-cta {
+    background: #b45309;
+}
+
+body.home-dashboard .bar-speed-card-navy:hover .bar-speed-cta {
+    background: #92400e;
+}
+
 /* Fallback Empty Card */
 body.home-dashboard .bar-empty-card {
     display: flex;

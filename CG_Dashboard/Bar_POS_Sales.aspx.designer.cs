@@ -33,8 +33,10 @@ namespace CG_Dashboard
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divCustomerPrompt;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlCashCustomer;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlUnregisteredMonthlyCustomer;
+        protected global::System.Web.UI.WebControls.Panel pnlUnregisteredInput;
         protected global::System.Web.UI.WebControls.TextBox txtUnregOfficialNo;
         protected global::System.Web.UI.WebControls.TextBox txtUnregName;
+        protected global::System.Web.UI.WebControls.TextBox txtUnregNIC;
         protected global::System.Web.UI.WebControls.LinkButton btnUseUnregMember;
         protected global::System.Web.UI.WebControls.TextBox txtCashCustomerName;
         protected global::System.Web.UI.WebControls.TextBox txtCashOfficialNo;
@@ -153,6 +155,8 @@ namespace CG_Dashboard
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlBillSharedSplit;
         protected global::System.Web.UI.WebControls.Label lblBillSharedHeader;
         protected global::System.Web.UI.WebControls.GridView gvBillSharedMembers;
+        protected global::System.Web.UI.WebControls.HiddenField hfPosPrinterMode;
+        protected global::System.Web.UI.WebControls.HiddenField hfPosPaperSize;
         protected global::System.Web.UI.WebControls.LinkButton btnPrintBillThermal;
         protected global::System.Web.UI.WebControls.Button btnCloseBillModal;
     }

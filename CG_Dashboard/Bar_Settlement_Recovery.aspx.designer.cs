@@ -100,6 +100,7 @@ namespace CG_Dashboard
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlConsolidation;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divConsolidationRunCard;
 
         /// <summary>
         /// txtBillingMonth control.
@@ -145,6 +146,8 @@ namespace CG_Dashboard
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlDirectPayment;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDirectPayFormCol;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divRecentSettlementsCol;
         protected global::System.Web.UI.WebControls.DropDownList ddlRecoveryPrinters;
         protected global::System.Web.UI.WebControls.DropDownList ddlRecoveryPaperSize;
         protected global::System.Web.UI.WebControls.Panel pnlDirectPaySearchWrap;
@@ -376,6 +379,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.LinkButton btnCloseModalBtn;
         protected global::System.Web.UI.WebControls.Panel pnlMemberHistory;
         protected global::System.Web.UI.WebControls.Panel pnlHistSearchWrap;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divHistSearchCol;
         protected global::System.Web.UI.WebControls.TextBox txtHistCustomerSearch;
         protected global::System.Web.UI.WebControls.LinkButton btnHistSearchCustomer;
         protected global::System.Web.UI.WebControls.DropDownList ddlHistPaymentType;
@@ -390,6 +394,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divHistLoadBtnCol;
         protected global::System.Web.UI.WebControls.LinkButton btnLoadMemberHistory;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divHistCustomerSelectRow;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divHistExportActions;
         protected global::System.Web.UI.WebControls.DropDownList ddlHistCustomerResults;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlHistSelectedCustomer;
         protected global::System.Web.UI.WebControls.Label lblHistCustName;

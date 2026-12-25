@@ -167,10 +167,17 @@
     <Content Include="Bill_Register.aspx" />
     <Content Include="Bill_Reports.aspx" />
     <Content Include="Bill_Search.aspx" />
+    <Content Include="Analysis_Dashboard_Quick_Access.aspx" />
+    <Content Include="Cadre_Details.aspx" />
+    <Content Include="Daily_Incident_Report.aspx" />
+    <Content Include="Individual_Kit_Details.aspx" />
+    <Content Include="Individual_Portal_Quick_Access.aspx" />
     <Content Include="Kit_Management_Quick_Access.aspx" />
     <Content Include="Kit_Oncharge.aspx" />
     <Content Include="Kit_Register.aspx" />
     <Content Include="Officers_Bar_Quick_Access.aspx" />
+    <Content Include="Pay_Details.aspx" />
+    <Content Include="SLCG_Generals_Memos.aspx" />
     <Content Include="Bar_Settlement_Recovery.aspx" />
     <Content Include="Bar_Reports.aspx" />
     <Content Include="bootstrap\css\bootstrap.min.css" />
@@ -2426,6 +2433,55 @@
     </Compile>
     <Compile Include="Bill_Register.aspx.designer.cs">
       <DependentUpon>Bill_Register.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Analysis_Dashboard_Quick_Access.aspx.cs">
+      <DependentUpon>Analysis_Dashboard_Quick_Access.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Analysis_Dashboard_Quick_Access.aspx.designer.cs">
+      <DependentUpon>Analysis_Dashboard_Quick_Access.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Cadre_Details.aspx.cs">
+      <DependentUpon>Cadre_Details.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Cadre_Details.aspx.designer.cs">
+      <DependentUpon>Cadre_Details.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Daily_Incident_Report.aspx.cs">
+      <DependentUpon>Daily_Incident_Report.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Daily_Incident_Report.aspx.designer.cs">
+      <DependentUpon>Daily_Incident_Report.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Individual_Kit_Details.aspx.cs">
+      <DependentUpon>Individual_Kit_Details.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Individual_Kit_Details.aspx.designer.cs">
+      <DependentUpon>Individual_Kit_Details.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Individual_Portal_Quick_Access.aspx.cs">
+      <DependentUpon>Individual_Portal_Quick_Access.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Individual_Portal_Quick_Access.aspx.designer.cs">
+      <DependentUpon>Individual_Portal_Quick_Access.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Pay_Details.aspx.cs">
+      <DependentUpon>Pay_Details.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Pay_Details.aspx.designer.cs">
+      <DependentUpon>Pay_Details.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Generals_Memos.aspx.cs">
+      <DependentUpon>SLCG_Generals_Memos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Generals_Memos.aspx.designer.cs">
+      <DependentUpon>SLCG_Generals_Memos.aspx</DependentUpon>
     </Compile>
     <Compile Include="Kit_Management_Quick_Access.aspx.cs">
       <DependentUpon>Kit_Management_Quick_Access.aspx</DependentUpon>
