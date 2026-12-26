@@ -20,13 +20,15 @@
             </div>
             <div class="card-body">
                 <div class="row g-2 align-items-center">
-                    <div class="col-md-5">
-                        <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control" placeholder="Search by NIC, Login ID, Email or Name..."></asp:TextBox>
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control" style="width:100%; max-width:none;" autocomplete="off" placeholder="Search by Name, Official No (Navy/SLCG), NIC, Login ID, or Email..."></asp:TextBox>
                     </div>
                     <div class="col-md-2">
-                        <asp:Button ID="btnSearch" runat="server" Text="Search User" CssClass="btn btn-primary w-100" OnClick="btnSearch_Click" />
+                        <asp:Button ID="btnSearch" runat="server" Text="Search User" CssClass="btn btn-primary w-100" OnClick="btnSearch_Click" CausesValidation="false" />
                     </div>
                 </div>
+
+                <div id="pmLiveUserResults" class="table-responsive mt-3 d-none"></div>
 
                 <div class="table-responsive mt-3">
                     <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="false" CssClass="table table-hover table-bordered table-sm" OnRowCommand="gvResults_RowCommand" DataKeyNames="Login_ID">
@@ -118,6 +120,15 @@
                                     </div>
                                 </label>
                             </div>
+                            <div class="col-md-6 col-lg-3 mb-2">
+                                <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
+                                    <asp:CheckBox ID="chkModGeneralsAdmin" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
+                                    <div>
+                                        <div class="font-weight-bold text-dark"><i class="fas fa-bullhorn text-primary mr-1"></i> SLCG Generals / Signal / Memos Admin</div>
+                                        <small class="text-muted">Upload &amp; Manage Coast Guard Generals and Daily Signals</small>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -180,6 +191,16 @@
                             <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleAdmin.ClientID %>">Administration Role *</label>
                             <asp:DropDownList ID="ddlRoleAdmin" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
                             <small class="text-muted d-block mt-1"><asp:Label ID="lblDescAdmin" runat="server" /></small>
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlConfigGeneralsAdmin" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-bullhorn text-primary mr-2"></i>
+                                <strong class="text-dark">SLCG Generals / Signal / Memos Admin</strong>
+                            </div>
+                            <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleGeneralsAdmin.ClientID %>">Generals &amp; Signals Role *</label>
+                            <asp:DropDownList ID="ddlRoleGeneralsAdmin" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                            <small class="text-muted d-block mt-1"><asp:Label ID="lblDescGeneralsAdmin" runat="server" /></small>
                         </asp:Panel>
 
                         <div class="d-flex justify-content-end">
@@ -492,6 +513,86 @@
                 department.value = ''; page.value = ''; url.value = ''; filterPermissions();
             };
             filterPermissions();
+        })();
+
+        (function () {
+            var searchInput = document.getElementById('<%= txtSearch.ClientID %>');
+            var liveContainer = document.getElementById('pmLiveUserResults');
+            if (!searchInput || !liveContainer) return;
+
+            var timer = null;
+            var controller = null;
+
+            function renderUsers(items) {
+                liveContainer.innerHTML = '';
+                if (!items || items.length === 0) {
+                    liveContainer.innerHTML = '<div class="text-muted small py-2">No matching users found.</div>';
+                    liveContainer.classList.remove('d-none');
+                    return;
+                }
+
+                var table = document.createElement('table');
+                table.className = 'table table-hover table-bordered table-sm mb-0';
+                table.innerHTML = '<thead class="table-dark"><tr><th>Login ID</th><th>NIC</th><th>Full Name</th><th>Official No</th><th>Email</th><th>Status</th><th class="text-center" style="width:100px;">Action</th></tr></thead>';
+                var tbody = document.createElement('tbody');
+
+                items.forEach(function (u) {
+                    var tr = document.createElement('tr');
+                    var officialNo = [u.navyNo, u.slcgNo].filter(Boolean).join(' / ');
+
+                    var cells = [u.login || '', u.nic || '', u.name || '', officialNo, u.email || '', u.status || ''];
+                    cells.forEach(function (val) {
+                        var td = document.createElement('td');
+                        td.textContent = val;
+                        tr.appendChild(td);
+                    });
+
+                    var tdAct = document.createElement('td');
+                    tdAct.className = 'text-center';
+                    var a = document.createElement('a');
+                    a.className = 'btn btn-sm btn-outline-primary';
+                    a.textContent = 'Manage';
+                    a.href = u.login
+                        ? ('Permission_Management.aspx?login=' + encodeURIComponent(u.login))
+                        : ('Permission_Management.aspx?nic=' + encodeURIComponent(u.nic || ''));
+                    tdAct.appendChild(a);
+                    tr.appendChild(tdAct);
+
+                    tbody.appendChild(tr);
+                });
+
+                table.appendChild(tbody);
+                liveContainer.appendChild(table);
+                liveContainer.classList.remove('d-none');
+            }
+
+            function runUserSearch() {
+                var q = (searchInput.value || '').trim();
+                if (!q) {
+                    if (controller) controller.abort();
+                    liveContainer.innerHTML = '';
+                    liveContainer.classList.add('d-none');
+                    return;
+                }
+
+                if (controller) controller.abort();
+                controller = window.AbortController ? new AbortController() : null;
+
+                fetch('User_Search.ashx?q=' + encodeURIComponent(q), {
+                    credentials: 'same-origin',
+                    signal: controller ? controller.signal : undefined
+                })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (data) renderUsers(data.results || []);
+                })
+                .catch(function () { });
+            }
+
+            searchInput.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(runUserSearch, 180);
+            });
         })();
     </script>
 </asp:Content>

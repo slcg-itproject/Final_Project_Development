@@ -147,6 +147,12 @@
     <Content Include="AccessDenied.aspx" />
     <Content Include="Bill_Document.ashx" />
     <Compile Include="Bill_Document.ashx.cs"><DependentUpon>Bill_Document.ashx</DependentUpon></Compile>
+    <Content Include="CoastGuardGenerals_Document.ashx" />
+    <Compile Include="CoastGuardGenerals_Document.ashx.cs"><DependentUpon>CoastGuardGenerals_Document.ashx</DependentUpon></Compile>
+    <Content Include="CoastGuardGenerals_Search.ashx" />
+    <Compile Include="CoastGuardGenerals_Search.ashx.cs"><DependentUpon>CoastGuardGenerals_Search.ashx</DependentUpon></Compile>
+    <Content Include="User_Search.ashx" />
+    <Compile Include="User_Search.ashx.cs"><DependentUpon>User_Search.ashx</DependentUpon></Compile>
     <Content Include="SessionDetails.ashx" />
     <Compile Include="SessionDetails.ashx.cs"><DependentUpon>SessionDetails.ashx</DependentUpon></Compile>
     <Content Include="js\session-details.js" />
@@ -178,6 +184,11 @@
     <Content Include="Officers_Bar_Quick_Access.aspx" />
     <Content Include="Pay_Details.aspx" />
     <Content Include="SLCG_Generals_Memos.aspx" />
+    <Content Include="CoastGuardGenerals_Upload.aspx" />
+    <Content Include="CoastGuardGenerals_View.aspx" />
+    <Content Include="DailySignals_Upload.aspx" />
+    <Content Include="DailySignals_View.aspx" />
+    <Content Include="Manage_User_Access.aspx" />
     <Content Include="Bar_Settlement_Recovery.aspx" />
     <Content Include="Bar_Reports.aspx" />
     <Content Include="bootstrap\css\bootstrap.min.css" />
@@ -2482,6 +2493,41 @@
     </Compile>
     <Compile Include="SLCG_Generals_Memos.aspx.designer.cs">
       <DependentUpon>SLCG_Generals_Memos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CoastGuardGenerals_Upload.aspx.cs">
+      <DependentUpon>CoastGuardGenerals_Upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CoastGuardGenerals_Upload.aspx.designer.cs">
+      <DependentUpon>CoastGuardGenerals_Upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CoastGuardGenerals_View.aspx.cs">
+      <DependentUpon>CoastGuardGenerals_View.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CoastGuardGenerals_View.aspx.designer.cs">
+      <DependentUpon>CoastGuardGenerals_View.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DailySignals_Upload.aspx.cs">
+      <DependentUpon>DailySignals_Upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="DailySignals_Upload.aspx.designer.cs">
+      <DependentUpon>DailySignals_Upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DailySignals_View.aspx.cs">
+      <DependentUpon>DailySignals_View.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="DailySignals_View.aspx.designer.cs">
+      <DependentUpon>DailySignals_View.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Manage_User_Access.aspx.cs">
+      <DependentUpon>Manage_User_Access.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Manage_User_Access.aspx.designer.cs">
+      <DependentUpon>Manage_User_Access.aspx</DependentUpon>
     </Compile>
     <Compile Include="Kit_Management_Quick_Access.aspx.cs">
       <DependentUpon>Kit_Management_Quick_Access.aspx</DependentUpon>

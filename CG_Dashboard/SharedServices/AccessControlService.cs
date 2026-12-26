@@ -35,10 +35,86 @@ namespace CG_Dashboard
         {
             { "/Home.aspx", new Grant(true, false) },
             { "/PersonalProfile.aspx", new Grant(true, true) },
+            { "/Individual_Portal_Quick_Access.aspx", new Grant(true, false) },
+            { "/Individual_Kit_Details.aspx", new Grant(true, false) },
+            { "/SLCG_Generals_Memos.aspx", new Grant(true, false) },
+            { "/CoastGuardGenerals_View.aspx", new Grant(true, false) },
+            { "/DailySignals_View.aspx", new Grant(true, false) },
             { "/UserLogin.aspx", new Grant(true, true) },
             { "/UserSignup.aspx", new Grant(true, true) },
             { "/AccessDenied.aspx", new Grant(true, false) }
         };
+
+        private static readonly object GlobalDefaultsLock = new object();
+        private static Dictionary<string, bool> globalDefaultsCache;
+        private static DateTime globalDefaultsLoadedUtc = DateTime.MinValue;
+
+        public static void InvalidateGlobalDefaultsCache()
+        {
+            lock (GlobalDefaultsLock)
+            {
+                globalDefaultsCache = null;
+                globalDefaultsLoadedUtc = DateTime.MinValue;
+            }
+        }
+
+        private static Dictionary<string, bool> GetGlobalDefaults()
+        {
+            lock (GlobalDefaultsLock)
+            {
+                if (globalDefaultsCache != null && (DateTime.UtcNow - globalDefaultsLoadedUtc).TotalSeconds < 30)
+                    return globalDefaultsCache;
+
+                var map = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    var connSetting = ConfigurationManager.ConnectionStrings["CGDash"];
+                    if (connSetting != null && !string.IsNullOrWhiteSpace(connSetting.ConnectionString))
+                    {
+                        using (var conn = new SqlConnection(connSetting.ConnectionString))
+                        using (var cmd = new SqlCommand(
+                            "IF OBJECT_ID('dbo.System_Default_Access', 'U') IS NOT NULL SELECT PageUrl, AllowAllUsers FROM dbo.System_Default_Access;",
+                            conn))
+                        {
+                            cmd.CommandTimeout = 5;
+                            conn.Open();
+                            using (var rdr = cmd.ExecuteReader())
+                            {
+                                while (rdr.Read())
+                                {
+                                    string pageUrl = Convert.ToString(rdr[0]);
+                                    bool allow = !rdr.IsDBNull(1) && Convert.ToBoolean(rdr[1]);
+                                    if (!string.IsNullOrWhiteSpace(pageUrl))
+                                        map[pageUrl.Trim()] = allow;
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                globalDefaultsCache = map;
+                globalDefaultsLoadedUtc = DateTime.UtcNow;
+                return globalDefaultsCache;
+            }
+        }
+
+        private static bool? TryGetGlobalDefault(string rawUrl, string normalizedKey)
+        {
+            var map = GetGlobalDefaults();
+            if (map.Count == 0) return null;
+
+            bool allow;
+            if (!string.IsNullOrWhiteSpace(rawUrl))
+            {
+                string trimmed = rawUrl.Trim();
+                if (!trimmed.StartsWith("/")) trimmed = "/" + trimmed;
+                if (map.TryGetValue(trimmed, out allow)) return allow;
+            }
+            if (!string.IsNullOrWhiteSpace(normalizedKey) && map.TryGetValue(normalizedKey, out allow))
+                return allow;
+            return null;
+        }
 
         public static string NormalizeUrl(string url)
         {
@@ -160,11 +236,28 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
         {
             while (reader.Read())
             {
-                var key = NormalizeUrl(Convert.ToString(reader[0]));
+                var raw = Convert.ToString(reader[0]);
+                var key = NormalizeUrl(raw);
+                if (key == null && !string.IsNullOrWhiteSpace(raw) && raw.Trim().StartsWith("/", StringComparison.Ordinal))
+                    key = raw.Trim();
                 if (key != null && !snapshot.Grants.ContainsKey(key))
                     snapshot.Grants.Add(key, new Grant(!reader.IsDBNull(1) && Convert.ToBoolean(reader[1]),
                         !reader.IsDBNull(2) && Convert.ToBoolean(reader[2])));
             }
+        }
+
+        public static bool HasFeatureGrant(string featureKey)
+        {
+            if (string.IsNullOrWhiteSpace(featureKey)) return false;
+            try
+            {
+                var snapshot = Current();
+                if (snapshot == null || !snapshot.Active) return false;
+                if (snapshot.Administrator) return true;
+                Grant grant;
+                return snapshot.Grants.TryGetValue(featureKey.Trim(), out grant) && grant.Access;
+            }
+            catch { return false; }
         }
 
         private static void StoreSnapshot(HttpContext context, Snapshot snapshot)
@@ -299,6 +392,9 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
             {
                 var snapshot = Current();
                 if (snapshot == null || !snapshot.Active) return false;
+                if (key.Equals("/Home.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/PersonalProfile.aspx", StringComparison.OrdinalIgnoreCase))
+                    return true;
                 if (snapshot.Administrator) return true;
                 if (key.Equals("/Bar_Purchase_Approval.aspx", StringComparison.OrdinalIgnoreCase))
                 {
@@ -339,8 +435,19 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                            HasAccess("/Kit_Oncharge.aspx") ||
                            BaselineFor(key).Access;
                 }
+                if (key.Equals("/Bar_Settlement_Recovery.aspx?bar=Officers", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(ExtractQueryParam(url, "mode"), "myrecovery", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool? myRecoveryDefault = TryGetGlobalDefault("/Bar_Settlement_Recovery.aspx?bar=Officers&mode=myrecovery", null);
+                    if (myRecoveryDefault.HasValue) return myRecoveryDefault.Value;
+                    return true;
+                }
+                bool? globalDefault = TryGetGlobalDefault(url, key);
+                if (globalDefault.HasValue && globalDefault.Value)
+                    return true;
                 Grant grant;
                 if (snapshot.Grants.TryGetValue(key, out grant)) return grant.Access;
+                if (globalDefault.HasValue) return false;
                 return BaselineFor(key).Access;
             }
             catch { return false; }
@@ -357,6 +464,9 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
             {
                 var snapshot = Current();
                 if (snapshot == null || !snapshot.Active) return false;
+                if (key.Equals("/Home.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/PersonalProfile.aspx", StringComparison.OrdinalIgnoreCase))
+                    return true;
                 if (snapshot.Administrator) return true;
                 if (key.Equals("/Bar_Purchase_Approval.aspx", StringComparison.OrdinalIgnoreCase))
                 {

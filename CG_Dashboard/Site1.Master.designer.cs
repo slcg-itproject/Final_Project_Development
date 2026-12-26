@@ -83,6 +83,8 @@ namespace CG_Dashboard
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl itMainMenu;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkMemberManagement;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkManageUserRoles;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkManageUserAccess;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkAssignSpeedButtons;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkPasswordManagement;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkUserActivityLog;
         protected global::System.Web.UI.WebControls.ContentPlaceHolder ContentPlaceHolder3;

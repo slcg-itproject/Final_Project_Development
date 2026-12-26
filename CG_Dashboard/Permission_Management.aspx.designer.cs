@@ -38,6 +38,7 @@ namespace CG_Dashboard {
         protected global::System.Web.UI.WebControls.CheckBox chkModBill;
         protected global::System.Web.UI.WebControls.CheckBox chkModKit;
         protected global::System.Web.UI.WebControls.CheckBox chkModUserMgmt;
+        protected global::System.Web.UI.WebControls.CheckBox chkModGeneralsAdmin;
         protected global::System.Web.UI.WebControls.Panel pnlNoModuleSelected;
         protected global::System.Web.UI.WebControls.Panel pnlRoleConfigSection;
         protected global::System.Web.UI.WebControls.Panel pnlConfigBar;
@@ -54,6 +55,9 @@ namespace CG_Dashboard {
         protected global::System.Web.UI.WebControls.Panel pnlConfigAdmin;
         protected global::System.Web.UI.WebControls.DropDownList ddlRoleAdmin;
         protected global::System.Web.UI.WebControls.Label lblDescAdmin;
+        protected global::System.Web.UI.WebControls.Panel pnlConfigGeneralsAdmin;
+        protected global::System.Web.UI.WebControls.DropDownList ddlRoleGeneralsAdmin;
+        protected global::System.Web.UI.WebControls.Label lblDescGeneralsAdmin;
         protected global::System.Web.UI.WebControls.Button btnApplyRoleOnly;
         protected global::System.Web.UI.WebControls.Panel pnlRolePreview;
         protected global::System.Web.UI.WebControls.GridView gvRolePreview;

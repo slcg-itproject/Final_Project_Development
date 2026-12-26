@@ -202,7 +202,7 @@ namespace CG_Dashboard
                     lnkBillQuickAccess, lnkBillRegister, lnkBillPayment, lnkBillApproval,
                     lnkBillDashboard, lnkBillReports, lnkBillSearch, lnkBillOfficerSetup, lnkBillManageLocation,
                     lnkKitQuickAccess, lnkKitRegister, lnkKitOncharge,
-                    lnkMemberManagement, lnkManageUserRoles, lnkPasswordManagement, lnkUserActivityLog
+                    lnkMemberManagement, lnkManageUserRoles, lnkManageUserAccess, lnkAssignSpeedButtons, lnkPasswordManagement, lnkUserActivityLog
                 };
 
                 foreach (var anchor in sidebarAnchors)
@@ -246,6 +246,8 @@ namespace CG_Dashboard
                 {
                     bool itVisible = (lnkMemberManagement != null && lnkMemberManagement.Visible) ||
                                      (lnkManageUserRoles != null && lnkManageUserRoles.Visible) ||
+                                     (lnkManageUserAccess != null && lnkManageUserAccess.Visible) ||
+                                     (lnkAssignSpeedButtons != null && lnkAssignSpeedButtons.Visible) ||
                                      (lnkPasswordManagement != null && lnkPasswordManagement.Visible) ||
                                      (lnkUserActivityLog != null && lnkUserActivityLog.Visible);
                     if (itMainMenu != null) itMainMenu.Visible = itVisible;
@@ -389,6 +391,7 @@ namespace CG_Dashboard
             {
                 itMainMenu.Visible = CanAccessUrlForCurrentUserLocal("Member_Management.aspx") ||
                                      CanAccessUrlForCurrentUserLocal("Permission_Management.aspx") ||
+                                     CanAccessUrlForCurrentUserLocal("Manage_User_Access.aspx") ||
                                      CanAccessUrlForCurrentUserLocal("Password_Management.aspx") ||
                                      CanAccessUrlForCurrentUserLocal("User_Activity_Log.aspx");
             }

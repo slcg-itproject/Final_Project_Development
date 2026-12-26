@@ -104,7 +104,7 @@
             </a>
         </div>
 
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
+        <asp:Panel ID="pnlHomeAnalysisSpeedAccess" runat="server" Visible="false" CssClass="col-12 col-md-6 col-lg-4 mb-4">
             <a href="Analysis_Dashboard_Quick_Access.aspx" target="_blank" rel="noopener noreferrer" class="bar-speed-card h-100">
                 <div class="bar-speed-top">
                     <span class="bar-speed-icon">
@@ -121,9 +121,9 @@
                     <i class="fas fa-arrow-right"></i>
                 </span>
             </a>
-        </div>
+        </asp:Panel>
 
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
+        <asp:Panel ID="pnlHomeIncidentSpeedAccess" runat="server" Visible="false" CssClass="col-12 col-md-6 col-lg-4 mb-4">
             <a href="Daily_Incident_Report.aspx" target="_blank" rel="noopener noreferrer" class="bar-speed-card h-100">
                 <div class="bar-speed-top">
                     <span class="bar-speed-icon">
@@ -140,7 +140,7 @@
                     <i class="fas fa-arrow-right"></i>
                 </span>
             </a>
-        </div>
+        </asp:Panel>
 
         <div class="col-12 col-md-6 col-lg-4 mb-4">
             <a href="SLCG_Generals_Memos.aspx" target="_blank" rel="noopener noreferrer" class="bar-speed-card h-100">
@@ -150,7 +150,7 @@
                     </span>
                     <div class="bar-speed-meta">
                         <span class="bar-speed-tag">Speed Access Hub</span>
-                        <h3>SLCG Generals / Memos</h3>
+                        <h3>SLCG Generals / Signal / Memos</h3>
                         <p>Access Sri Lanka Coast Guard General Orders, Memos, Circulars, and official notices.</p>
                     </div>
                 </div>
@@ -216,6 +216,25 @@
         </div>
 
         <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <a href="https://intmail.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
+                <div class="bar-speed-top">
+                    <span class="bar-speed-icon">
+                        <i class="fas fa-envelope"></i>
+                    </span>
+                    <div class="bar-speed-meta">
+                        <span class="bar-speed-tag">Sri Lanka Navy</span>
+                        <h3>Zimbra Email</h3>
+                        <p>Direct access to the Zimbra Web Client Sign In portal (intmail.navy.lk).</p>
+                    </div>
+                </div>
+                <span class="bar-speed-cta">
+                    <span>Open Zimbra Email</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
             <a href="https://hrms.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
                 <div class="bar-speed-top">
                     <span class="bar-speed-icon">
@@ -223,12 +242,12 @@
                     </span>
                     <div class="bar-speed-meta">
                         <span class="bar-speed-tag">Sri Lanka Navy</span>
-                        <h3>SLN HRMS</h3>
+                        <h3>HRMS</h3>
                         <p>Direct access to the Sri Lanka Navy HRIS / HRMS login portal (hrms.navy.lk).</p>
                     </div>
                 </div>
                 <span class="bar-speed-cta">
-                    <span>Open SLN HRMS</span>
+                    <span>Open HRMS</span>
                     <i class="fas fa-external-link-alt"></i>
                 </span>
             </a>
@@ -286,6 +305,44 @@
                 </div>
                 <span class="bar-speed-cta">
                     <span>Open Pay &amp; Salary Details</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <a href="https://naha4.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
+                <div class="bar-speed-top">
+                    <span class="bar-speed-icon">
+                        <i class="fas fa-laptop-medical"></i>
+                    </span>
+                    <div class="bar-speed-meta">
+                        <span class="bar-speed-tag">Sri Lanka Navy</span>
+                        <h3>NAHA 4</h3>
+                        <p>Direct access to the Sri Lanka Navy NAHA 4 System (naha4.navy.lk).</p>
+                    </div>
+                </div>
+                <span class="bar-speed-cta">
+                    <span>Open NAHA 4</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+            <a href="https://nav206.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
+                <div class="bar-speed-top">
+                    <span class="bar-speed-icon">
+                        <i class="fas fa-anchor"></i>
+                    </span>
+                    <div class="bar-speed-meta">
+                        <span class="bar-speed-tag">Sri Lanka Navy</span>
+                        <h3>NAV 206</h3>
+                        <p>Direct access to the Sri Lanka Navy NAV 206 portal (nav206.navy.lk).</p>
+                    </div>
+                </div>
+                <span class="bar-speed-cta">
+                    <span>Open NAV 206</span>
                     <i class="fas fa-external-link-alt"></i>
                 </span>
             </a>

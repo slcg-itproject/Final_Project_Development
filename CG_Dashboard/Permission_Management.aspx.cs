@@ -25,6 +25,7 @@ namespace CG_Dashboard
             // User Activation & Permissions
             { "Member_Management.aspx", "User & Access Management" },
             { "Permission_Management.aspx", "User & Access Management" },
+            { "Manage_User_Access.aspx", "User & Access Management" },
             { "Stock_Authorization_Management.aspx", "User & Access Management" },
             { "Stock_Authorization_Dashboard.aspx", "User & Access Management" },
 
@@ -54,7 +55,13 @@ namespace CG_Dashboard
             // Kit Management System
             { "Kit_Management_Quick_Access.aspx", "Kit Management System" },
             { "Kit_Register.aspx", "Kit Management System" },
-            { "Kit_Oncharge.aspx", "Kit Management System" }
+            { "Kit_Oncharge.aspx", "Kit Management System" },
+
+            // SLCG Generals / Signal / Memos Admin
+            { "CoastGuardGenerals_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "DailySignals_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "CoastGuardGenerals_Delete", "SLCG Generals / Signal / Memos Admin" },
+            { "DailySignals_Delete", "SLCG Generals / Signal / Memos Admin" }
         };
 
         protected override void OnPreRender(EventArgs e)
@@ -112,7 +119,9 @@ namespace CG_Dashboard
                 return;
             }
 
-            string sql = @"SELECT NIC_Number, ISNULL(Name_with_Initials,'') AS Name_with_Initials, email, Login_ID FROM Member_Sign_Up WHERE NIC_Number LIKE @q OR Login_ID LIKE @q OR email LIKE @q OR Name_with_Initials LIKE @q";
+            string sql = @"SELECT NIC_Number, ISNULL(Name_with_Initials,'') AS Name_with_Initials, email, Login_ID FROM Member_Sign_Up
+                           WHERE NIC_Number LIKE @q OR Login_ID LIKE @q OR email LIKE @q OR Name_with_Initials LIKE @q
+                              OR NAVY_Official_Number LIKE @q OR SLCG_Official_Number LIKE @q";
             using (var conn = new SqlConnection(connStr))
             using (var cmd = new SqlCommand(sql, conn))
             {
@@ -277,6 +286,25 @@ IF COL_LENGTH('dbo.Roles', 'Description') IS NULL
 IF COL_LENGTH('dbo.Roles', 'IsAdminRole') IS NULL
     ALTER TABLE dbo.Roles ADD IsAdminRole BIT NOT NULL DEFAULT 0;
 
+DECLARE @uqRoleName NVARCHAR(200);
+SELECT TOP 1 @uqRoleName = kc.name
+FROM sys.key_constraints kc
+INNER JOIN sys.index_columns ic ON kc.parent_object_id = ic.object_id AND kc.unique_index_id = ic.index_id
+INNER JOIN sys.columns c ON ic.object_id = c.object_id AND ic.column_id = c.column_id
+WHERE kc.parent_object_id = OBJECT_ID('dbo.Roles')
+  AND kc.type = 'UQ'
+GROUP BY kc.name
+HAVING COUNT(*) = 1 AND MAX(c.name) = 'RoleName';
+
+IF @uqRoleName IS NOT NULL
+BEGIN
+    EXEC('ALTER TABLE dbo.Roles DROP CONSTRAINT [' + @uqRoleName + ']');
+END;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Roles') AND name = 'UQ_Roles_RoleName_ModuleName')
+BEGIN
+    CREATE UNIQUE INDEX UQ_Roles_RoleName_ModuleName ON dbo.Roles (RoleName, ModuleName);
+END;
+
 IF OBJECT_ID('dbo.ModuleRoleFunctionalities', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.ModuleRoleFunctionalities
@@ -342,8 +370,26 @@ END";
             {
                 list.Add(new PageItem { PageName = "Member Management (User Registration Requests)", PageUrl = "/Member_Management.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Permission & Role Management", PageUrl = "/Permission_Management.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Manage User Access", PageUrl = "/Manage_User_Access.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Password Management", PageUrl = "/Password_Management.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "User Activity Log", PageUrl = "/User_Activity_Log.aspx", DepartmentName = moduleName });
+            }
+            else if (string.Equals(moduleName, "Admin - Coast Guard General", StringComparison.OrdinalIgnoreCase))
+            {
+                list.Add(new PageItem { PageName = "Coast Guard Generals (Upload & View)", PageUrl = "/CoastGuardGenerals_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Coast Guard Generals (Delete Facility)", PageUrl = "/CoastGuardGenerals_Delete", DepartmentName = moduleName });
+            }
+            else if (string.Equals(moduleName, "Admin - Daily Signals", StringComparison.OrdinalIgnoreCase))
+            {
+                list.Add(new PageItem { PageName = "Daily Signals (Upload & View)", PageUrl = "/DailySignals_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Daily Signals (Delete Facility)", PageUrl = "/DailySignals_Delete", DepartmentName = moduleName });
+            }
+            else if (string.Equals(moduleName, "SLCG Generals / Signal / Memos Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                list.Add(new PageItem { PageName = "Coast Guard Generals (Upload & View)", PageUrl = "/CoastGuardGenerals_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Coast Guard Generals (Delete Facility)", PageUrl = "/CoastGuardGenerals_Delete", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Daily Signals (Upload & View)", PageUrl = "/DailySignals_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Daily Signals (Delete Facility)", PageUrl = "/DailySignals_Delete", DepartmentName = moduleName });
             }
             return list;
         }
@@ -532,8 +578,59 @@ END";
                         {
                             Tuple.Create("/Member_Management.aspx", "Member Management (User Registration Requests)", true, true),
                             Tuple.Create("/Permission_Management.aspx", "Permission & Role Management", true, true),
+                            Tuple.Create("/Manage_User_Access.aspx", "Manage User Access", true, true),
                             Tuple.Create("/Password_Management.aspx", "Password Management", true, true),
                             Tuple.Create("/User_Activity_Log.aspx", "User Activity Log", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Generals & Signals Admin",
+                        Module = "SLCG Generals / Signal / Memos Admin",
+                        Desc = "Upload, view, and delete Coast Guard Generals and Daily Signals PDFs",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/CoastGuardGenerals_Upload.aspx", "Coast Guard Generals (Upload & View)", true, true),
+                            Tuple.Create("/CoastGuardGenerals_Delete", "Coast Guard Generals (Delete Facility)", true, true),
+                            Tuple.Create("/DailySignals_Upload.aspx", "Daily Signals (Upload & View)", true, true),
+                            Tuple.Create("/DailySignals_Delete", "Daily Signals (Delete Facility)", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Generals & Signals Editor",
+                        Module = "SLCG Generals / Signal / Memos Admin",
+                        Desc = "Upload and view Coast Guard Generals and Daily Signals PDFs (no delete)",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/CoastGuardGenerals_Upload.aspx", "Coast Guard Generals (Upload & View)", true, true),
+                            Tuple.Create("/DailySignals_Upload.aspx", "Daily Signals (Upload & View)", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Coast Guard General Admin",
+                        Module = "Admin - Coast Guard General",
+                        Desc = "Upload, view, and delete Coast Guard Generals PDFs",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/CoastGuardGenerals_Upload.aspx", "Coast Guard Generals (Upload & View)", true, true),
+                            Tuple.Create("/CoastGuardGenerals_Delete", "Coast Guard Generals (Delete Facility)", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Daily Signals Admin",
+                        Module = "Admin - Daily Signals",
+                        Desc = "Upload, view, and delete Daily Signals PDFs",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/DailySignals_Upload.aspx", "Daily Signals (Upload & View)", true, true),
+                            Tuple.Create("/DailySignals_Delete", "Daily Signals (Delete Facility)", true, true)
                         }
                     }
                 };
@@ -633,6 +730,15 @@ END";
                     ConfigPanel = pnlConfigAdmin,
                     RoleDropDown = ddlRoleAdmin,
                     DescLabel = lblDescAdmin
+                },
+                new AssignModuleSpec
+                {
+                    ModuleName = "SLCG Generals / Signal / Memos Admin",
+                    DisplayName = "SLCG Generals / Signal / Memos Admin",
+                    ModuleCheckBox = chkModGeneralsAdmin,
+                    ConfigPanel = pnlConfigGeneralsAdmin,
+                    RoleDropDown = ddlRoleGeneralsAdmin,
+                    DescLabel = lblDescGeneralsAdmin
                 }
             };
         }
@@ -694,6 +800,8 @@ END";
             ddlBuilderModule.Items.Add(new ListItem("Bill Management System", "Bill Management System"));
             ddlBuilderModule.Items.Add(new ListItem("Kit Management System", "Kit Management System"));
             ddlBuilderModule.Items.Add(new ListItem("Total System Administration", "User & Access Management"));
+            ddlBuilderModule.Items.Add(new ListItem("Admin - Coast Guard General", "Admin - Coast Guard General"));
+            ddlBuilderModule.Items.Add(new ListItem("Admin - Daily Signals", "Admin - Daily Signals"));
         }
 
         protected void ModuleSelection_CheckedChanged(object sender, EventArgs e)
@@ -1162,11 +1270,12 @@ END";
                                 }
                             }
 
-                            if (anyAdminRole && !PermissionManager.IsProtectedSuperAdminNic(selectedNic))
+                            if (!PermissionManager.IsProtectedSuperAdminNic(selectedNic))
                             {
                                 using (var cmdUt = new SqlCommand(
-                                    "UPDATE dbo.Member_Sign_Up SET User_type = 'Admin' WHERE NIC_Number = @nic", conn, tx))
+                                    "UPDATE dbo.Member_Sign_Up SET User_type = @ut WHERE NIC_Number = @nic", conn, tx))
                                 {
+                                    cmdUt.Parameters.AddWithValue("@ut", anyAdminRole ? "Admin" : "User");
                                     cmdUt.Parameters.AddWithValue("@nic", selectedNic);
                                     cmdUt.ExecuteNonQuery();
                                 }
@@ -1501,6 +1610,7 @@ ELSE
             {
                 lblMessage.CssClass = "text-danger";
                 lblMessage.Text = "Please enter a Role Name.";
+                ShowSwal("Role Name Required", "Please enter a Role Name before saving.", "warning");
                 return;
             }
 
@@ -1516,9 +1626,11 @@ ELSE
                     {
                         if (roleId == 0)
                         {
-                            using (var findExisting = new SqlCommand("SELECT TOP 1 RoleID FROM dbo.Roles WHERE LOWER(LTRIM(RTRIM(RoleName))) = LOWER(@name)", conn, tx))
+                            using (var findExisting = new SqlCommand(
+                                "SELECT TOP 1 RoleID FROM dbo.Roles WHERE LOWER(LTRIM(RTRIM(RoleName))) = LOWER(@name) AND ISNULL(ModuleName, '') = @mod", conn, tx))
                             {
                                 findExisting.Parameters.AddWithValue("@name", roleName);
+                                findExisting.Parameters.AddWithValue("@mod", mod ?? "");
                                 var existingId = findExisting.ExecuteScalar();
                                 if (existingId != null && existingId != DBNull.Value)
                                     roleId = Convert.ToInt32(existingId);
@@ -1551,6 +1663,21 @@ ELSE
                             }
                         }
 
+                        var moduleFuncs = GetModuleFunctionalities(mod);
+                        foreach (var f in moduleFuncs)
+                        {
+                            using (var funcCmd = new SqlCommand(@"
+                                IF NOT EXISTS (SELECT 1 FROM dbo.ModuleRoleFunctionalities WHERE RoleID = @rid AND PageUrl = @url)
+                                    INSERT INTO dbo.ModuleRoleFunctionalities (RoleID, PageUrl, PageName, AllowAccess, AllowActions)
+                                    VALUES (@rid, @url, @pname, 1, 1);", conn, tx))
+                            {
+                                funcCmd.Parameters.AddWithValue("@rid", roleId);
+                                funcCmd.Parameters.AddWithValue("@url", f.PageUrl);
+                                funcCmd.Parameters.AddWithValue("@pname", f.PageName);
+                                funcCmd.ExecuteNonQuery();
+                            }
+                        }
+
                         tx.Commit();
                     }
                     catch (Exception ex)
@@ -1558,6 +1685,7 @@ ELSE
                         tx.Rollback();
                         lblMessage.CssClass = "text-danger";
                         lblMessage.Text = "Error saving role: " + Server.HtmlEncode(ex.Message);
+                        ShowSwal("Error Saving Role", ex.Message, "error");
                         return;
                     }
                 }
@@ -1572,6 +1700,7 @@ ELSE
             BindAssignRoles();
             lblMessage.CssClass = "text-success font-weight-bold";
             lblMessage.Text = $"Role '{Server.HtmlEncode(roleName)}' saved successfully.";
+            ShowSwal("Role Saved", $"Role '{roleName}' has been saved under {mod}.", "success");
         }
 
         private void LoadDepartmentWisePermissions(string login)
