@@ -10,8 +10,8 @@ namespace CG_Dashboard
     public partial class Site1 : System.Web.UI.MasterPage
     {
         private string username;
-        public static string PCGDASHBOARD = ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString;
-        public static string PCGHRMS = ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
+        public static string PCGDASHBOARD => ConfigurationManager.ConnectionStrings["CGDash"]?.ConnectionString ?? string.Empty;
+        public static string PCGHRMS => BarDatabaseHelper.GetHrmsConnectionString(3) ?? ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString ?? string.Empty;
 
         public static SqlConnection GetCGDashboardConnection() => new SqlConnection(PCGDASHBOARD);
         public static SqlConnection GetCGHRMSConnection() => new SqlConnection(PCGHRMS);

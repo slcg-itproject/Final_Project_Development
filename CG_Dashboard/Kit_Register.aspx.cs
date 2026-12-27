@@ -192,35 +192,45 @@ namespace CG_Dashboard
             string nic = Session["NIC_Number"] as string;
             if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
             {
-                Response.Redirect("~/UserLogin.aspx");
+                Response.Redirect("~/UserLogin.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (!AccessControlService.HasAccess("Kit_Register.aspx"))
             {
-                Response.Redirect("~/AccessDenied.aspx");
+                Response.Redirect("~/AccessDenied.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
-            KitDatabase.EnsureSchema();
-
-            if (!IsPostBack)
+            try
             {
-                string station = BarDatabaseHelper.GetCurrentOperatorStation();
-                bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
-                                       !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
-                lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
+                KitDatabase.EnsureSchema();
 
-                string tab = (Request.QueryString["tab"] ?? string.Empty).Trim();
-                bool openMasterTab = string.Equals(tab, "categories", StringComparison.OrdinalIgnoreCase) ||
-                                     string.Equals(tab, "masters", StringComparison.OrdinalIgnoreCase);
-                SetActiveTab(!openMasterTab);
+                if (!IsPostBack)
+                {
+                    string station = BarDatabaseHelper.GetCurrentOperatorStation();
+                    bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
+                                           !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
+                    lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
 
-                LoadAllMasterDropdowns();
-                BindEntitlementDraftGrid();
-                LoadKpis();
-                BindKitItemsGrid();
-                SwitchMasterKind("CATEGORIES");
+                    string tab = (Request.QueryString["tab"] ?? string.Empty).Trim();
+                    bool openMasterTab = string.Equals(tab, "categories", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(tab, "masters", StringComparison.OrdinalIgnoreCase);
+                    SetActiveTab(!openMasterTab);
+
+                    LoadAllMasterDropdowns();
+                    BindEntitlementDraftGrid();
+                    LoadKpis();
+                    BindKitItemsGrid();
+                    SwitchMasterKind("CATEGORIES");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Kit_Register load failed: {0}", ex);
+                ShowStatus("Kit Management database is not configured or unreachable. Please contact IT to verify the KitManagement connection and KitManagementDB deployment. Details: " + ex.Message, isSuccess: false);
             }
         }
 

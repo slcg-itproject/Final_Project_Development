@@ -12,8 +12,8 @@ namespace CG_Dashboard
     public partial class PersonalProfile : System.Web.UI.Page
     {
         // Connection strings
-        string connectionString => BarDatabaseHelper.GetHrmsConnectionString(3) ?? ConfigurationManager.ConnectionStrings["CGHRMS"].ConnectionString;
-        string strcon = ConfigurationManager.ConnectionStrings["CGDash"].ConnectionString;
+        string connectionString => BarDatabaseHelper.GetHrmsConnectionString(3) ?? ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString ?? string.Empty;
+        string strcon => ConfigurationManager.ConnectionStrings["CGDash"]?.ConnectionString ?? string.Empty;
         private string _loadedSlcgIdType;
         private string _loadedRankRate;
         private bool _hrmsProfileLoaded;
@@ -40,6 +40,13 @@ namespace CG_Dashboard
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (Session["NIC_Number"] == null || string.IsNullOrWhiteSpace(Convert.ToString(Session["NIC_Number"])))
+            {
+                Response.Redirect("~/UserLogin.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
             if (!IsPostBack)
             {
                 LoadProfileAndServiceDetails();

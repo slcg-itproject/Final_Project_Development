@@ -1,7 +1,7 @@
 ﻿<%@ Page Title="Home | Internal System Management Portal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Home.aspx.cs" Inherits="CG_Dashboard.Home" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="css/home-dashboard.css?v=20261223a" />
+    <link rel="stylesheet" href="css/home-dashboard.css?v=20261227b" />
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder3" runat="server">
@@ -23,11 +23,37 @@
         </div>
     </section>
 
-    <div class="dashboard-section-heading">
+    <div class="url-directory-header">
+        <div class="dashboard-section-heading my-0">
+            <span class="section-kicker">Portal Search</span>
+            <div class="url-directory-title-wrap">
+                <h2 class="mb-0">Find Systems &amp; URLs</h2>
+                <span id="globalSearchCount" class="url-directory-count">0 items</span>
+            </div>
+            <p>Search any speed access hub, Navy portal, or external URL on this page.</p>
+        </div>
+
+        <div class="url-search-box">
+            <i class="fas fa-search url-search-icon"></i>
+            <input type="text" id="txtGlobalSearch" class="url-search-input" placeholder="Search speed access, systems, or URLs..." autocomplete="off" aria-label="Search all speed access and URLs" />
+            <button type="button" id="btnClearGlobalSearch" class="url-search-clear" title="Clear search" aria-label="Clear search">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="globalEmptyState" class="url-empty-state">
+        <i class="fas fa-search mb-2" style="font-size: 1.4rem; color: #94a3b8;"></i>
+        <div class="font-weight-bold mb-1">No matching systems or URLs found</div>
+        <div class="small text-muted mb-2">Try another system name, keyword, or domain.</div>
+        <button type="button" id="btnResetGlobalSearch" class="btn btn-sm btn-outline-primary">Show All</button>
+    </div>
+
+    <div id="quickLaunchHeading" class="dashboard-section-heading">
         <h2 class="mb-0">Quick Launch</h2>
     </div>
 
-    <div class="row">
+    <div id="quickLaunchGrid" class="row">
         <asp:Panel ID="pnlHomeSpeedAccess" runat="server" Visible="false" CssClass="col-12 col-md-6 col-lg-4 mb-4">
             <a href="Officers_Bar_Quick_Access.aspx" class="bar-speed-card h-100">
                 <div class="bar-speed-top">
@@ -172,11 +198,11 @@
         </asp:Panel>
     </div>
 
-    <div class="dashboard-section-heading mt-2">
+    <div id="navyPortalHeading" class="dashboard-section-heading mt-2">
         <h2 class="mb-0">External Navy Portal</h2>
     </div>
 
-    <div class="row">
+    <div id="navyPortalGrid" class="row">
         <div class="col-12 col-md-6 col-lg-4 mb-4">
             <a href="https://ng.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
                 <div class="bar-speed-top">
@@ -310,44 +336,230 @@
             </a>
         </div>
 
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
-            <a href="https://naha4.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
-                <div class="bar-speed-top">
-                    <span class="bar-speed-icon">
+    </div>
+
+    <div id="urlDirectoryHeader" class="url-directory-header">
+        <div class="dashboard-section-heading my-0">
+            <span class="section-kicker">Quick Web Directory</span>
+            <div class="url-directory-title-wrap">
+                <h2 class="mb-0">External URLs &amp; Links</h2>
+                <span id="urlDirectoryCount" class="url-directory-count">2 links</span>
+            </div>
+            <p>Search and open external Navy &amp; Coast Guard web systems in a new tab.</p>
+        </div>
+
+        <div class="url-search-box">
+            <i class="fas fa-search url-search-icon"></i>
+            <input type="text" id="txtUrlSearch" class="url-search-input" placeholder="Search URLs by name, domain, or keyword..." autocomplete="off" aria-label="Search external URLs" />
+            <button type="button" id="btnClearUrlSearch" class="url-search-clear" title="Clear search" aria-label="Clear search">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="urlDirectoryGrid" class="row">
+        <!-- To add more URLs in future, copy a col block below and update data-search, href, title, domain & description -->
+        <div class="col-12 col-md-6 col-xl-4 mb-3 url-link-item" data-search="naha 4 naha4.navy.lk sri lanka navy system">
+            <a href="https://naha4.navy.lk/" target="_blank" rel="noopener noreferrer" class="url-link-card">
+                <div class="url-link-main">
+                    <span class="url-link-icon">
                         <i class="fas fa-laptop-medical"></i>
                     </span>
-                    <div class="bar-speed-meta">
-                        <span class="bar-speed-tag">Sri Lanka Navy</span>
-                        <h3>NAHA 4</h3>
-                        <p>Direct access to the Sri Lanka Navy NAHA 4 System (naha4.navy.lk).</p>
+                    <div class="url-link-info">
+                        <div class="url-link-top">
+                            <span class="url-link-title">NAHA 4</span>
+                            <span class="url-link-badge">Sri Lanka Navy</span>
+                        </div>
+                        <span class="url-link-domain">https://naha4.navy.lk/</span>
+                        <p class="url-link-desc">Sri Lanka Navy NAHA 4 System</p>
                     </div>
                 </div>
-                <span class="bar-speed-cta">
-                    <span>Open NAHA 4</span>
+                <span class="url-link-action">
+                    <span>Open</span>
                     <i class="fas fa-external-link-alt"></i>
                 </span>
             </a>
         </div>
 
-        <div class="col-12 col-md-6 col-lg-4 mb-4">
-            <a href="https://nav206.navy.lk/" target="_blank" rel="noopener noreferrer" class="bar-speed-card bar-speed-card-navy h-100">
-                <div class="bar-speed-top">
-                    <span class="bar-speed-icon">
+        <div class="col-12 col-md-6 col-xl-4 mb-3 url-link-item" data-search="nav 206 nav206.navy.lk sri lanka navy portal">
+            <a href="https://nav206.navy.lk/" target="_blank" rel="noopener noreferrer" class="url-link-card">
+                <div class="url-link-main">
+                    <span class="url-link-icon">
                         <i class="fas fa-anchor"></i>
                     </span>
-                    <div class="bar-speed-meta">
-                        <span class="bar-speed-tag">Sri Lanka Navy</span>
-                        <h3>NAV 206</h3>
-                        <p>Direct access to the Sri Lanka Navy NAV 206 portal (nav206.navy.lk).</p>
+                    <div class="url-link-info">
+                        <div class="url-link-top">
+                            <span class="url-link-title">NAV 206</span>
+                            <span class="url-link-badge">Sri Lanka Navy</span>
+                        </div>
+                        <span class="url-link-domain">https://nav206.navy.lk/</span>
+                        <p class="url-link-desc">Sri Lanka Navy NAV 206 Portal</p>
                     </div>
                 </div>
-                <span class="bar-speed-cta">
-                    <span>Open NAV 206</span>
+                <span class="url-link-action">
+                    <span>Open</span>
                     <i class="fas fa-external-link-alt"></i>
                 </span>
             </a>
         </div>
     </div>
+
+    <div id="urlEmptyState" class="url-empty-state">
+        <i class="fas fa-search mb-2" style="font-size: 1.4rem; color: #94a3b8;"></i>
+        <div class="font-weight-bold mb-1">No matching URLs found</div>
+        <div class="small text-muted mb-2">Try another keyword or domain name.</div>
+        <button type="button" id="btnResetUrlSearch" class="btn btn-sm btn-outline-primary">Show All Links</button>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var globalInput = document.getElementById('txtGlobalSearch');
+            var globalClear = document.getElementById('btnClearGlobalSearch');
+            var globalReset = document.getElementById('btnResetGlobalSearch');
+            var globalCount = document.getElementById('globalSearchCount');
+            var globalEmpty = document.getElementById('globalEmptyState');
+
+            var quickHeading = document.getElementById('quickLaunchHeading');
+            var quickGrid = document.getElementById('quickLaunchGrid');
+            var navyHeading = document.getElementById('navyPortalHeading');
+            var navyGrid = document.getElementById('navyPortalGrid');
+
+            var urlInput = document.getElementById('txtUrlSearch');
+            var urlClear = document.getElementById('btnClearUrlSearch');
+            var urlReset = document.getElementById('btnResetUrlSearch');
+            var urlCount = document.getElementById('urlDirectoryCount');
+            var urlEmpty = document.getElementById('urlEmptyState');
+            var urlHeader = document.getElementById('urlDirectoryHeader');
+            var urlGrid = document.getElementById('urlDirectoryGrid');
+
+            function getCardColumns(grid) {
+                if (!grid) return [];
+                return Array.prototype.slice.call(grid.children).filter(function (el) {
+                    return el.querySelector('.bar-speed-card, .url-link-card') !== null;
+                });
+            }
+
+            var quickItems = getCardColumns(quickGrid);
+            var navyItems = getCardColumns(navyGrid);
+            var urlItems = getCardColumns(urlGrid);
+            var allItems = quickItems.concat(navyItems, urlItems);
+
+            function itemMatches(col, q) {
+                if (!q) return true;
+                var link = col.querySelector('a[href]');
+                var href = link ? (link.getAttribute('href') || '') : '';
+                var dataSearch = col.getAttribute('data-search') || '';
+                var text = col.textContent || '';
+                var haystack = (dataSearch + ' ' + text + ' ' + href).toLowerCase();
+                return haystack.indexOf(q) !== -1;
+            }
+
+            function applyFilters() {
+                var gq = globalInput ? (globalInput.value || '').trim().toLowerCase() : '';
+                var uq = urlInput ? (urlInput.value || '').trim().toLowerCase() : '';
+
+                var quickVisible = 0;
+                quickItems.forEach(function (col) {
+                    var match = itemMatches(col, gq);
+                    col.style.display = match ? '' : 'none';
+                    if (match) quickVisible++;
+                });
+
+                var navyVisible = 0;
+                navyItems.forEach(function (col) {
+                    var match = itemMatches(col, gq);
+                    col.style.display = match ? '' : 'none';
+                    if (match) navyVisible++;
+                });
+
+                var urlVisible = 0;
+                urlItems.forEach(function (col) {
+                    var matchGlobal = itemMatches(col, gq);
+                    var matchUrl = itemMatches(col, uq);
+                    var match = matchGlobal && matchUrl;
+                    col.style.display = match ? '' : 'none';
+                    if (match) urlVisible++;
+                });
+
+                if (quickHeading && quickGrid) {
+                    var showQuick = !gq || quickVisible > 0;
+                    quickHeading.style.display = showQuick ? '' : 'none';
+                    quickGrid.style.display = showQuick ? '' : 'none';
+                }
+                if (navyHeading && navyGrid) {
+                    var showNavy = !gq || navyVisible > 0;
+                    navyHeading.style.display = showNavy ? '' : 'none';
+                    navyGrid.style.display = showNavy ? '' : 'none';
+                }
+                if (urlHeader && urlGrid) {
+                    var showUrlSection = !gq || urlVisible > 0 || uq.length > 0;
+                    urlHeader.style.display = showUrlSection ? '' : 'none';
+                    urlGrid.style.display = showUrlSection ? '' : 'none';
+                }
+
+                var totalVisible = quickVisible + navyVisible + urlVisible;
+
+                if (globalClear) globalClear.classList.toggle('visible', gq.length > 0);
+                if (globalCount) {
+                    globalCount.textContent = gq
+                        ? (totalVisible + ' of ' + allItems.length + (allItems.length === 1 ? ' item' : ' items'))
+                        : (allItems.length + (allItems.length === 1 ? ' item' : ' items'));
+                }
+                if (globalEmpty) {
+                    globalEmpty.style.display = (gq && totalVisible === 0) ? 'block' : 'none';
+                }
+
+                if (urlClear) urlClear.classList.toggle('visible', uq.length > 0);
+                if (urlCount) {
+                    urlCount.textContent = (uq || gq)
+                        ? (urlVisible + ' of ' + urlItems.length + (urlItems.length === 1 ? ' link' : ' links'))
+                        : (urlItems.length + (urlItems.length === 1 ? ' link' : ' links'));
+                }
+                if (urlEmpty) {
+                    urlEmpty.style.display = (uq && urlVisible === 0 && (!gq || totalVisible > 0)) ? 'block' : 'none';
+                }
+            }
+
+            if (globalInput) {
+                globalInput.addEventListener('input', applyFilters);
+            }
+            if (globalClear) {
+                globalClear.addEventListener('click', function () {
+                    globalInput.value = '';
+                    applyFilters();
+                    globalInput.focus();
+                });
+            }
+            if (globalReset) {
+                globalReset.addEventListener('click', function () {
+                    if (globalInput) globalInput.value = '';
+                    if (urlInput) urlInput.value = '';
+                    applyFilters();
+                    if (globalInput) globalInput.focus();
+                });
+            }
+
+            if (urlInput) {
+                urlInput.addEventListener('input', applyFilters);
+            }
+            if (urlClear) {
+                urlClear.addEventListener('click', function () {
+                    urlInput.value = '';
+                    applyFilters();
+                    urlInput.focus();
+                });
+            }
+            if (urlReset) {
+                urlReset.addEventListener('click', function () {
+                    urlInput.value = '';
+                    applyFilters();
+                    urlInput.focus();
+                });
+            }
+
+            applyFilters();
+        })();
+    </script>
 
     <footer class="home-footer">
         <span>SRI LANKA COAST GUARD &middot; INTERNAL SYSTEM MANAGEMENT PORTAL</span>

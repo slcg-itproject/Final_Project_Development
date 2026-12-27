@@ -10,7 +10,8 @@ namespace CG_Dashboard
             string nic = Session["NIC_Number"] as string;
             if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
             {
-                Response.Redirect("~/UserLogin.aspx");
+                Response.Redirect("~/UserLogin.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 

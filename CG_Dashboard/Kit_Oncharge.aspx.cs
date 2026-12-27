@@ -48,33 +48,43 @@ namespace CG_Dashboard
             string nic = Session["NIC_Number"] as string;
             if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
             {
-                Response.Redirect("~/UserLogin.aspx");
+                Response.Redirect("~/UserLogin.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (!AccessControlService.HasAccess("Kit_Oncharge.aspx"))
             {
-                Response.Redirect("~/AccessDenied.aspx");
+                Response.Redirect("~/AccessDenied.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
-            KitDatabase.EnsureSchema();
-
-            if (!IsPostBack)
+            try
             {
-                string station = BarDatabaseHelper.GetCurrentOperatorStation();
-                bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
-                                       !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
-                string displayStation = hasValidStation ? station : "CGKS - SLCG ROHANA";
-                lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
+                KitDatabase.EnsureSchema();
 
-                txtOnchargeDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
-                txtStoreLocation.Text = displayStation;
-                PrepareNewVoucherHeader();
+                if (!IsPostBack)
+                {
+                    string station = BarDatabaseHelper.GetCurrentOperatorStation();
+                    bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
+                                           !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
+                    string displayStation = hasValidStation ? station : "CGKS - SLCG ROHANA";
+                    lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
 
-                LoadInitialDropdowns();
-                RefreshSelectedItemDetails();
-                BindPendingLinesGrid();
+                    txtOnchargeDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                    txtStoreLocation.Text = displayStation;
+                    PrepareNewVoucherHeader();
+
+                    LoadInitialDropdowns();
+                    RefreshSelectedItemDetails();
+                    BindPendingLinesGrid();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Kit_Oncharge load failed: {0}", ex);
+                ShowStatus("Kit Management database is not configured or unreachable. Please contact IT to verify the KitManagement connection and KitManagementDB deployment. Details: " + ex.Message, isSuccess: false);
             }
         }
 
