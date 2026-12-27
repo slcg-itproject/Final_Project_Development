@@ -115,6 +115,16 @@ namespace CG_Dashboard
 
                 try
                 {
+                    if (ctx?.Session != null)
+                    {
+                        ctx.Session["LastErrorRef"] = refId;
+                        ctx.Session["LastErrorSummary"] = baseEx.GetType().Name + ": " + baseEx.Message;
+                    }
+                }
+                catch { }
+
+                try
+                {
                     if (ctx?.Server != null)
                     {
                         string logDir = ctx.Server.MapPath("~/App_Data/Logs");

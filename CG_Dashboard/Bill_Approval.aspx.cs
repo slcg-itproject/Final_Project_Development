@@ -20,31 +20,41 @@ namespace CG_Dashboard
             string nic = Session["NIC_Number"] as string;
             if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
             {
-                Response.Redirect("~/UserLogin.aspx");
+                Response.Redirect("~/UserLogin.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (!AccessControlService.HasAccess("Bill_Approval.aspx"))
             {
-                Response.Redirect("~/AccessDenied.aspx");
+                Response.Redirect("~/AccessDenied.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
-            BillDatabase.EnsureSchema();
-
-            if (!IsPostBack)
+            try
             {
-                string station = BarDatabaseHelper.GetCurrentOperatorStation();
-                bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
-                                       !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
-                lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
+                BillDatabase.EnsureSchema();
 
-                bool canSetupOfficers = PermissionManager.CanAccessUrlForCurrentUser("Bill_Officer_Setup.aspx");
-                lnkBannerOfficerSetup.Visible = canSetupOfficers;
+                if (!IsPostBack)
+                {
+                    string station = BarDatabaseHelper.GetCurrentOperatorStation();
+                    bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
+                                           !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
+                    lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
 
-                LoadApprovingOfficersBanner();
-                BindQueue();
-                BindApprovalHistory();
+                    bool canSetupOfficers = PermissionManager.CanAccessUrlForCurrentUser("Bill_Officer_Setup.aspx");
+                    lnkBannerOfficerSetup.Visible = canSetupOfficers;
+
+                    LoadApprovingOfficersBanner();
+                    BindQueue();
+                    BindApprovalHistory();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Bill_Approval load failed: {0}", ex);
+                ShowStatus("Bill Management database is not configured or unreachable. Please verify the BillManagement connection and BillManagementDB deployment. Details: " + ex.Message, isSuccess: false);
             }
         }
 

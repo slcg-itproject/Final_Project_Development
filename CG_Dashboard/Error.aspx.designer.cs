@@ -13,7 +13,11 @@ namespace CG_Dashboard
     {
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
         protected global::System.Web.UI.WebControls.Label lblTime;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divRef;
+        protected global::System.Web.UI.WebControls.Label lblRef;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divPage;
         protected global::System.Web.UI.WebControls.Label lblPage;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divSummary;
+        protected global::System.Web.UI.WebControls.Label lblSummary;
     }
 }

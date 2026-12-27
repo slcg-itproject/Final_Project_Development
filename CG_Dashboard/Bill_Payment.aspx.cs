@@ -46,38 +46,48 @@ namespace CG_Dashboard
             string nic = Session["NIC_Number"] as string;
             if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
             {
-                Response.Redirect("~/UserLogin.aspx");
+                Response.Redirect("~/UserLogin.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
             if (!AccessControlService.HasAccess("Bill_Payment.aspx"))
             {
-                Response.Redirect("~/AccessDenied.aspx");
+                Response.Redirect("~/AccessDenied.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
-            BillDatabase.EnsureSchema();
-
-            if (!IsPostBack)
+            try
             {
-                var initialEntryToken = EntryToken;
-                string station = BarDatabaseHelper.GetCurrentOperatorStation();
-                bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
-                                       !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
-                lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
+                BillDatabase.EnsureSchema();
 
-                txtBillPeriodFrom.Text = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd");
-                txtBillPeriodTo.Text = DateTime.Today.ToString("yyyy-MM-dd");
-                txtEdlFromDate.Text = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd");
-                txtEdlToDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
-                txtLecoMonth.Text = DateTime.Today.ToString("MMMM yyyy");
+                if (!IsPostBack)
+                {
+                    var initialEntryToken = EntryToken;
+                    string station = BarDatabaseHelper.GetCurrentOperatorStation();
+                    bool hasValidStation = !string.IsNullOrWhiteSpace(station) &&
+                                           !station.Equals("Not Assigned", StringComparison.OrdinalIgnoreCase);
+                    lblCurrentStation.Text = hasValidStation ? station : "UNASSIGNED / INVALID";
 
-                CurrentMode = "Single";
-                LoadBillTypes();
-                LoadSubCategories();
-                LoadRegisteredBills();
-                ApplyModeAndFormatUI();
-                BindPaymentBatches();
+                    txtBillPeriodFrom.Text = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd");
+                    txtBillPeriodTo.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                    txtEdlFromDate.Text = DateTime.Today.AddMonths(-1).ToString("yyyy-MM-dd");
+                    txtEdlToDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                    txtLecoMonth.Text = DateTime.Today.ToString("MMMM yyyy");
+
+                    CurrentMode = "Single";
+                    LoadBillTypes();
+                    LoadSubCategories();
+                    LoadRegisteredBills();
+                    ApplyModeAndFormatUI();
+                    BindPaymentBatches();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Bill_Payment load failed: {0}", ex);
+                ShowStatus("Bill Management database is not configured or unreachable. Please verify the BillManagement connection and BillManagementDB deployment. Details: " + ex.Message, false);
             }
         }
 

@@ -52,7 +52,9 @@
             </p>
             <div class="err-meta mb-4">
                 <div><strong>Time (UTC):</strong> <asp:Label ID="lblTime" runat="server" /></div>
+                <div id="divRef" runat="server" visible="false"><strong>Reference:</strong> <asp:Label ID="lblRef" runat="server" /></div>
                 <div id="divPage" runat="server" visible="false"><strong>Requested Page:</strong> <asp:Label ID="lblPage" runat="server" /></div>
+                <div id="divSummary" runat="server" visible="false" class="mt-2 pt-2 border-top text-danger"><strong>Error Detail:</strong> <asp:Label ID="lblSummary" runat="server" /></div>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a href="Home.aspx" class="btn btn-primary mr-2">Return to Home</a>

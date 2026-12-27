@@ -14,6 +14,24 @@ namespace CG_Dashboard
                 divPage.Visible = true;
                 lblPage.Text = Server.HtmlEncode(aspxErrorPath);
             }
+
+            try
+            {
+                var refId = Convert.ToString(Session?["LastErrorRef"]);
+                if (!string.IsNullOrWhiteSpace(refId))
+                {
+                    divRef.Visible = true;
+                    lblRef.Text = Server.HtmlEncode(refId);
+                }
+
+                var summary = Convert.ToString(Session?["LastErrorSummary"]);
+                if (!string.IsNullOrWhiteSpace(summary))
+                {
+                    divSummary.Visible = true;
+                    lblSummary.Text = Server.HtmlEncode(summary);
+                }
+            }
+            catch { }
         }
     }
 }
