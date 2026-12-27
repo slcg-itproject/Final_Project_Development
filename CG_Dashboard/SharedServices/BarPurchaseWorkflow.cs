@@ -262,6 +262,17 @@ namespace CG_Dashboard
                             cashOutAmount = total;
                         }
 
+                        string officerName = null;
+                        string officerOfficialNo = null;
+                        var hrmsMap = BarDatabaseHelper.LookupHrmsPersonsByNics(new[] { operatorNic }, 3);
+                        BarDatabaseHelper.HrmsPersonSummary hrmsPerson;
+                        if (hrmsMap.TryGetValue((operatorNic ?? string.Empty).Trim(), out hrmsPerson) && hrmsPerson != null)
+                        {
+                            officerName = string.IsNullOrWhiteSpace(hrmsPerson.DisplayName) ? null : hrmsPerson.DisplayName;
+                            string offNo = !string.IsNullOrWhiteSpace(hrmsPerson.OcgnSlcgNumber) ? hrmsPerson.OcgnSlcgNumber : hrmsPerson.OfficialNoNavy;
+                            officerOfficialNo = string.IsNullOrWhiteSpace(offNo) ? null : offNo;
+                        }
+
                         int purchaseId;
                         using (var cmd = new SqlCommand(@"
                             INSERT dbo.Bar_Purchases
@@ -272,10 +283,7 @@ namespace CG_Dashboard
                             VALUES (@invoice,@supplier,@location,@date,@total,@payment,
                                     @operator,@operator,@remarks,GETDATE(),'Approved',GETDATE(),
                                     GETDATE(),LTRIM(RTRIM(@operator)),'Direct Oncharge',
-                                    (SELECT TOP 1 COALESCE(NULLIF(NAME_initial,''),FULL_NAME)
-                                     FROM [SLCG_HRMS].dbo.SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID))=LTRIM(RTRIM(@operator))),
-                                    (SELECT TOP 1 COALESCE(NULLIF(OCGN_SLCG_number,''),OFFICIAL_NO_Navy)
-                                     FROM [SLCG_HRMS].dbo.SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID))=LTRIM(RTRIM(@operator))));
+                                    @officerName,@officerNo);
                             SELECT CONVERT(int,SCOPE_IDENTITY());", conn, tx))
                         {
                             cmd.Parameters.AddWithValue("@invoice", invoice);
@@ -286,6 +294,8 @@ namespace CG_Dashboard
                             cmd.Parameters.AddWithValue("@payment", paymentMethod);
                             cmd.Parameters.AddWithValue("@operator", operatorNic.Trim());
                             cmd.Parameters.AddWithValue("@remarks", (object)remarks ?? DBNull.Value);
+                            cmd.Parameters.AddWithValue("@officerName", (object)officerName ?? DBNull.Value);
+                            cmd.Parameters.AddWithValue("@officerNo", (object)officerOfficialNo ?? DBNull.Value);
                             purchaseId = Convert.ToInt32(cmd.ExecuteScalar());
                         }
 
@@ -686,14 +696,23 @@ namespace CG_Dashboard
                             }
                         }
 
+                        string decisionOfficerName = null;
+                        string decisionOfficerNo = null;
+                        var actorMap = BarDatabaseHelper.LookupHrmsPersonsByNics(new[] { actorNic }, 3);
+                        BarDatabaseHelper.HrmsPersonSummary actorPerson;
+                        if (actorMap.TryGetValue((actorNic ?? string.Empty).Trim(), out actorPerson) && actorPerson != null)
+                        {
+                            decisionOfficerName = string.IsNullOrWhiteSpace(actorPerson.DisplayName) ? null : actorPerson.DisplayName;
+                            string offNo = !string.IsNullOrWhiteSpace(actorPerson.OcgnSlcgNumber) ? actorPerson.OcgnSlcgNumber : actorPerson.OfficialNoNavy;
+                            decisionOfficerNo = string.IsNullOrWhiteSpace(offNo) ? null : offNo;
+                        }
+
                         using (var cmd = new SqlCommand(@"
                             UPDATE dbo.Bar_Purchases
                             SET ApprovalStatus=@status,DecisionDate=GETDATE(),DecisionReason=@reason,
                                 DecisionByNIC=LTRIM(RTRIM(@actor)),
-                                DecisionOfficerName=(SELECT TOP 1 COALESCE(NULLIF(NAME_initial,''),FULL_NAME)
-                                                     FROM [SLCG_HRMS].dbo.SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID))=LTRIM(RTRIM(@actor))),
-                                DecisionOfficerOfficialNo=(SELECT TOP 1 COALESCE(NULLIF(OCGN_SLCG_number,''),OFFICIAL_NO_Navy)
-                                                           FROM [SLCG_HRMS].dbo.SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID))=LTRIM(RTRIM(@actor)))
+                                DecisionOfficerName=@officerName,
+                                DecisionOfficerOfficialNo=@officerNo
                             WHERE PurchaseID=@id AND ApprovalStatus='Pending';
                             IF @@ROWCOUNT <> 1 THROW 50001,'Purchase already decided',1;
                             INSERT dbo.Bar_Purchase_Approval_Audit
@@ -705,6 +724,8 @@ namespace CG_Dashboard
                             cmd.Parameters.AddWithValue("@id", id);
                             cmd.Parameters.AddWithValue("@actor", actorNic);
                             cmd.Parameters.AddWithValue("@ref", reference);
+                            cmd.Parameters.AddWithValue("@officerName", (object)decisionOfficerName ?? DBNull.Value);
+                            cmd.Parameters.AddWithValue("@officerNo", (object)decisionOfficerNo ?? DBNull.Value);
                             cmd.ExecuteNonQuery();
                         }
                         // Complete any historic request from the retired Inbox workflow if INBOX exists.
