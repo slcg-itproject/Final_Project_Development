@@ -533,6 +533,12 @@
                             </div>
                         </div>
                     </div>
+                    <div class="alert alert-success py-2 px-3 mb-3 small">
+                        <strong><i class="fas fa-user-check mr-1"></i>Default User Facility Included:</strong>
+                        Upon activation, this user automatically receives <strong>Default User Modules</strong> access
+                        (<strong>Individual Portal</strong>: Wardroom Bar Recovery, Eligible/Issued Kit Details, Holiday Bungalow Availability;
+                        <strong>SLCG Generals / Signal / Memos</strong> View; and <strong>External Navy Portals</strong>).
+                    </div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top" style="gap:10px;">
                         <div>
                             <asp:Button ID="btnCloseReviewModal" runat="server" Text="Close" CssClass="btn btn-outline-secondary" OnClick="btnCloseReviewModal_Click" CausesValidation="false" />

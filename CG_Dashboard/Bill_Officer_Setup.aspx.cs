@@ -272,6 +272,10 @@ ORDER BY FullName",
         protected void btnSearchOfficer_Click(object sender, EventArgs e)
         {
             LoadCandidateOfficers(txtSearchOfficer.Text);
+            if (ddlCandidateOfficers.Items.Count <= 1 && !string.IsNullOrWhiteSpace(txtSearchOfficer.Text))
+            {
+                ShowStatus("No active portal user matched '" + txtSearchOfficer.Text.Trim() + "'. Only personnel with an Active portal account (signed up and activated in Member Management) appear in this list.", false);
+            }
         }
 
         protected void btnShowAllOfficers_Click(object sender, EventArgs e)

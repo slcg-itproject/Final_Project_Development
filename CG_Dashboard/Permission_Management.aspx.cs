@@ -56,12 +56,27 @@ namespace CG_Dashboard
             { "Kit_Management_Quick_Access.aspx", "Kit Management System" },
             { "Kit_Register.aspx", "Kit Management System" },
             { "Kit_Oncharge.aspx", "Kit Management System" },
+            { "Kit_Issue.aspx", "Kit Management System" },
+            { "Kit_Loss_Damage.aspx", "Kit Management System" },
+            { "Kit_Dashboard.aspx", "Kit Management System" },
+            { "Kit_Reports.aspx", "Kit Management System" },
+            { "Kit_Adjust_Stock.aspx", "Kit Management System" },
+            { "Kit_Void_Transaction", "Kit Management System" },
 
             // SLCG Generals / Signal / Memos Admin
             { "CoastGuardGenerals_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
             { "DailySignals_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "SLCGO_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "Memorandums_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "FormsAndDocuments_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "MinutesOfMeeting_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
             { "CoastGuardGenerals_Delete", "SLCG Generals / Signal / Memos Admin" },
-            { "DailySignals_Delete", "SLCG Generals / Signal / Memos Admin" }
+            { "DailySignals_Delete", "SLCG Generals / Signal / Memos Admin" },
+            { "SLCGO_Delete", "SLCG Generals / Signal / Memos Admin" },
+            { "Memorandums_Delete", "SLCG Generals / Signal / Memos Admin" },
+            { "FormsAndDocuments_Delete", "SLCG Generals / Signal / Memos Admin" },
+            { "MinutesOfMeeting_Delete", "SLCG Generals / Signal / Memos Admin" },
+            { "HolidayBungalow_Admin", "SLCG Generals / Signal / Memos Admin" }
         };
 
         protected override void OnPreRender(EventArgs e)
@@ -220,6 +235,10 @@ namespace CG_Dashboard
                             if (spec.ModuleCheckBox != null)
                                 spec.ModuleCheckBox.Checked = activeRolesByModule.ContainsKey(spec.ModuleName);
                         }
+                        if (chkModDefaultUser != null)
+                        {
+                            chkModDefaultUser.Checked = !IsDefaultUserExplicitlyRevoked(Convert.ToString(rdr["NIC_Number"]));
+                        }
                         BindAssignRoles(activeRolesByModule);
                         BindBarLocations(nic, true);
                         LoadAssignedRolesBadge(login);
@@ -365,6 +384,12 @@ END";
                 list.Add(new PageItem { PageName = "Kit Speed Access Hub", PageUrl = "/Kit_Management_Quick_Access.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Register Kit Item", PageUrl = "/Kit_Register.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Oncharge Item", PageUrl = "/Kit_Oncharge.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Issue Kit Items", PageUrl = "/Kit_Issue.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Loss & Damage", PageUrl = "/Kit_Loss_Damage.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Kit Dashboard", PageUrl = "/Kit_Dashboard.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Kit Reports", PageUrl = "/Kit_Reports.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Adjust Quantity", PageUrl = "/Kit_Adjust_Stock.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Void Kit Transactions", PageUrl = "/Kit_Void_Transaction", DepartmentName = moduleName });
             }
             else if (string.Equals(moduleName, "User & Access Management", StringComparison.OrdinalIgnoreCase))
             {
@@ -390,6 +415,15 @@ END";
                 list.Add(new PageItem { PageName = "Coast Guard Generals (Delete Facility)", PageUrl = "/CoastGuardGenerals_Delete", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Daily Signals (Upload & View)", PageUrl = "/DailySignals_Upload.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Daily Signals (Delete Facility)", PageUrl = "/DailySignals_Delete", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "SLCGO (Upload & View)", PageUrl = "/SLCGO_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "SLCGO (Delete Facility)", PageUrl = "/SLCGO_Delete", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Memorandums / Letters & Standing Orders (Upload & View)", PageUrl = "/Memorandums_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Memorandums / Letters & Standing Orders (Delete Facility)", PageUrl = "/Memorandums_Delete", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Forms and Other Documents (Upload & View)", PageUrl = "/FormsAndDocuments_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Forms and Other Documents (Delete Facility)", PageUrl = "/FormsAndDocuments_Delete", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Minutes of the Meeting (Upload & View)", PageUrl = "/MinutesOfMeeting_Upload.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Minutes of the Meeting (Delete Facility)", PageUrl = "/MinutesOfMeeting_Delete", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Holiday Bungalow Availability (Mark Bookings)", PageUrl = "/HolidayBungalow_Admin", DepartmentName = moduleName });
             }
             return list;
         }
@@ -539,7 +573,66 @@ END";
                         {
                             Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, true),
                             Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
-                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true)
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, true),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, true),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true),
+                            Tuple.Create("/Kit_Adjust_Stock.aspx", "Adjust Quantity", true, true),
+                            Tuple.Create("/Kit_Void_Transaction", "Void Kit Transactions", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Manager",
+                        Module = "Kit Management System",
+                        Desc = "Manage Kit operations, void transactions, and view all details, dashboard & reports",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, true),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, true),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, true),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true),
+                            Tuple.Create("/Kit_Adjust_Stock.aspx", "Adjust Quantity", true, true),
+                            Tuple.Create("/Kit_Void_Transaction", "Void Kit Transactions", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Stores Teller",
+                        Module = "Kit Management System",
+                        Desc = "Handle kit transactions (register, oncharge, issue, loss & damage), view dashboard & obtain reports",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, true),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, true),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Officer",
+                        Module = "Kit Management System",
+                        Desc = "View all kit details, real-time stock, reports & decision support dashboard",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, false),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, false),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, false),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, false),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true)
                         }
                     },
                     new
@@ -552,7 +645,66 @@ END";
                         {
                             Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
                             Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
-                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true)
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, true),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, true),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true),
+                            Tuple.Create("/Kit_Adjust_Stock.aspx", "Adjust Quantity", true, true),
+                            Tuple.Create("/Kit_Void_Transaction", "Void Kit Transactions", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Manager",
+                        Module = "Kit Management System",
+                        Desc = "Manage Kit operations, void transactions, and view all details, dashboard & reports",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, true),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, true),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, true),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true),
+                            Tuple.Create("/Kit_Adjust_Stock.aspx", "Adjust Quantity", true, true),
+                            Tuple.Create("/Kit_Void_Transaction", "Void Kit Transactions", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Stores Teller",
+                        Module = "Kit Management System",
+                        Desc = "Handle kit transactions (register, oncharge, issue, loss & damage), view dashboard & obtain reports",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, true),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, true),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, true),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, true),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Kit Officer",
+                        Module = "Kit Management System",
+                        Desc = "View all kit details, real-time stock, reports & decision support dashboard",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
+                            Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, false),
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, false),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, false),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, false),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, true)
                         }
                     },
                     new
@@ -565,7 +717,11 @@ END";
                         {
                             Tuple.Create("/Kit_Management_Quick_Access.aspx", "Kit Speed Access Hub", true, false),
                             Tuple.Create("/Kit_Register.aspx", "Register Kit Item", true, false),
-                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, false)
+                            Tuple.Create("/Kit_Oncharge.aspx", "Oncharge Item", true, false),
+                            Tuple.Create("/Kit_Issue.aspx", "Issue Kit Items", true, false),
+                            Tuple.Create("/Kit_Loss_Damage.aspx", "Loss & Damage", true, false),
+                            Tuple.Create("/Kit_Dashboard.aspx", "Kit Dashboard", true, false),
+                            Tuple.Create("/Kit_Reports.aspx", "Kit Reports", true, false)
                         }
                     },
                     new
@@ -607,6 +763,21 @@ END";
                         {
                             Tuple.Create("/CoastGuardGenerals_Upload.aspx", "Coast Guard Generals (Upload & View)", true, true),
                             Tuple.Create("/DailySignals_Upload.aspx", "Daily Signals (Upload & View)", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Writ Office Staff",
+                        Module = "SLCG Generals / Signal / Memos Admin",
+                        Desc = "Upload and view SLCGO, Memorandums/Letters & Standing Orders, Forms & Documents, Minutes of the Meeting, and mark Holiday Bungalow bookings (no delete)",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/SLCGO_Upload.aspx", "SLCGO (Upload & View)", true, true),
+                            Tuple.Create("/Memorandums_Upload.aspx", "Memorandums / Letters & Standing Orders (Upload & View)", true, true),
+                            Tuple.Create("/FormsAndDocuments_Upload.aspx", "Forms and Other Documents (Upload & View)", true, true),
+                            Tuple.Create("/MinutesOfMeeting_Upload.aspx", "Minutes of the Meeting (Upload & View)", true, true),
+                            Tuple.Create("/HolidayBungalow_Admin", "Holiday Bungalow Availability (Mark Bookings)", true, true)
                         }
                     },
                     new
@@ -935,10 +1106,35 @@ END";
                 }
             }
 
+            bool defaultChecked = chkModDefaultUser != null && chkModDefaultUser.Checked;
+            if (pnlConfigDefaultUser != null) pnlConfigDefaultUser.Visible = defaultChecked;
+            if (defaultChecked) anyChecked = true;
+
             pnlRoleConfigSection.Visible = anyChecked;
             pnlNoModuleSelected.Visible = !anyChecked;
             pnlBarLocations.Visible = chkModBar != null && chkModBar.Checked;
             BindRolePreview();
+        }
+
+        private bool IsDefaultUserExplicitlyRevoked(string nic)
+        {
+            if (string.IsNullOrWhiteSpace(nic)) return false;
+            try
+            {
+                using (var conn = new SqlConnection(connStr))
+                using (var cmd = new SqlCommand(
+                    "SELECT TOP 1 AllowAccess FROM dbo.UserPagePermissions WHERE NIC_Number = @nic AND PageUrl = N'/Individual_Portal_Quick_Access.aspx'", conn))
+                {
+                    cmd.Parameters.AddWithValue("@nic", nic.Trim());
+                    conn.Open();
+                    object val = cmd.ExecuteScalar();
+                    return val != null && val != DBNull.Value && !Convert.ToBoolean(val);
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         protected void ModuleRole_SelectedIndexChanged(object sender, EventArgs e)
@@ -1190,8 +1386,9 @@ END";
                 return;
             }
 
+            bool defaultUserChecked = chkModDefaultUser != null && chkModDefaultUser.Checked;
             var checkedSpecs = GetCheckedAssignSpecs();
-            if (checkedSpecs.Count == 0)
+            if (checkedSpecs.Count == 0 && !defaultUserChecked)
             {
                 lblMessage.CssClass = "text-danger font-weight-bold";
                 lblMessage.Text = "Please select at least one system module first.";
@@ -1236,26 +1433,29 @@ END";
                         {
                             bool anyAdminRole = false;
                             var roleInfoMap = new Dictionary<int, Tuple<string, bool>>();
-                            var pNames = new List<string>();
-                            using (var cmdR = conn.CreateCommand())
+                            if (selectedAssignments.Count > 0)
                             {
-                                cmdR.Transaction = tx;
-                                for (int i = 0; i < selectedAssignments.Count; i++)
+                                var pNames = new List<string>();
+                                using (var cmdR = conn.CreateCommand())
                                 {
-                                    string p = "@rid" + i;
-                                    pNames.Add(p);
-                                    cmdR.Parameters.AddWithValue(p, selectedAssignments[i].Item2);
-                                }
-                                cmdR.CommandText = $"SELECT RoleID, RoleName, ISNULL(IsAdminRole, 0) FROM dbo.Roles WHERE RoleID IN ({string.Join(",", pNames)})";
-                                using (var rdr = cmdR.ExecuteReader())
-                                {
-                                    while (rdr.Read())
+                                    cmdR.Transaction = tx;
+                                    for (int i = 0; i < selectedAssignments.Count; i++)
                                     {
-                                        int rid = Convert.ToInt32(rdr[0]);
-                                        string rname = Convert.ToString(rdr[1]);
-                                        bool isAdm = Convert.ToBoolean(rdr[2]);
-                                        if (isAdm) anyAdminRole = true;
-                                        roleInfoMap[rid] = Tuple.Create(rname, isAdm);
+                                        string p = "@rid" + i;
+                                        pNames.Add(p);
+                                        cmdR.Parameters.AddWithValue(p, selectedAssignments[i].Item2);
+                                    }
+                                    cmdR.CommandText = $"SELECT RoleID, RoleName, ISNULL(IsAdminRole, 0) FROM dbo.Roles WHERE RoleID IN ({string.Join(",", pNames)})";
+                                    using (var rdr = cmdR.ExecuteReader())
+                                    {
+                                        while (rdr.Read())
+                                        {
+                                            int rid = Convert.ToInt32(rdr[0]);
+                                            string rname = Convert.ToString(rdr[1]);
+                                            bool isAdm = Convert.ToBoolean(rdr[2]);
+                                            if (isAdm) anyAdminRole = true;
+                                            roleInfoMap[rid] = Tuple.Create(rname, isAdm);
+                                        }
                                     }
                                 }
                             }
@@ -1366,7 +1566,10 @@ ELSE
                                 var chkAct = row.FindControl("chkPreviewActions") as CheckBox;
                                 bool allowAcc = chkAcc != null && chkAcc.Checked;
                                 bool allowAct = allowAcc && chkAct != null && chkAct.Checked;
-                                funcs.Add(Tuple.Create(PermissionManager.NormalizeUrl(rawUrl), allowAcc, allowAct));
+                                string permKey = PermissionManager.NormalizeUrl(rawUrl);
+                                if (string.IsNullOrEmpty(permKey) && !string.IsNullOrWhiteSpace(rawUrl) && rawUrl.Trim().StartsWith("/", StringComparison.Ordinal))
+                                    permKey = rawUrl.Trim();
+                                funcs.Add(Tuple.Create(permKey, allowAcc, allowAct));
                             }
 
                             foreach (var f in funcs)
@@ -1410,6 +1613,41 @@ ELSE
                                         insLoc.ExecuteNonQuery();
                                     }
                                 }
+                            }
+
+                            string[] defaultPages = new[]
+                            {
+                                "/Individual_Portal_Quick_Access.aspx",
+                                "/Individual_Kit_Details.aspx",
+                                "/HolidayBungalow_Availability.aspx",
+                                "/SLCG_Generals_Memos.aspx",
+                                "/DailySignals_View.aspx",
+                                "/CoastGuardGenerals_View.aspx",
+                                "/SLCGO_View.aspx",
+                                "/Memorandums_View.aspx",
+                                "/FormsAndDocuments_View.aspx",
+                                "/MinutesOfMeeting_View.aspx"
+                            };
+                            foreach (string defUrl in defaultPages)
+                            {
+                                using (var cmdDef = new SqlCommand(@"
+IF NOT EXISTS (SELECT 1 FROM dbo.UserPagePermissions WHERE NIC_Number = @nic AND PageUrl = @url)
+    INSERT INTO dbo.UserPagePermissions (NIC_Number, PageUrl, AllowAccess, AllowActions, CreatedBy, CreatedDate)
+    VALUES (@nic, @url, @a, 0, @by, GETDATE())
+ELSE
+    UPDATE dbo.UserPagePermissions SET AllowAccess = @a, ModifiedBy = @by, ModifiedDate = GETDATE()
+    WHERE NIC_Number = @nic AND PageUrl = @url", conn, tx))
+                                {
+                                    cmdDef.Parameters.AddWithValue("@nic", selectedNic);
+                                    cmdDef.Parameters.AddWithValue("@url", defUrl);
+                                    cmdDef.Parameters.AddWithValue("@a", defaultUserChecked ? 1 : 0);
+                                    cmdDef.Parameters.AddWithValue("@by", currentLogin);
+                                    cmdDef.ExecuteNonQuery();
+                                }
+                            }
+                            if (defaultUserChecked)
+                            {
+                                assignedLabels.Add("Default User Modules");
                             }
 
                             string summary = string.Join("; ", assignedLabels);

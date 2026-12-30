@@ -88,6 +88,8 @@ namespace CG_Dashboard
             }
         }
 
+        protected bool CanVoidTransaction => AccessControlService.HasFeatureGrant("/Kit_Void_Transaction");
+
         private bool CanModify()
         {
             if (AccessControlService.HasActions("Kit_Oncharge.aspx"))
@@ -117,22 +119,27 @@ namespace CG_Dashboard
             pnlTabOncharge.Visible = tab == "ONCHARGE";
             pnlTabStock.Visible = tab == "STOCK";
             pnlTabHistory.Visible = tab == "HISTORY";
+            pnlTabMaster.Visible = tab == "MASTER";
 
             lnkViewTabOncharge.CssClass = tab == "ONCHARGE" ? "nav-link active" : "nav-link";
             lnkViewTabStock.CssClass = tab == "STOCK" ? "nav-link active" : "nav-link";
             lnkViewTabHistory.CssClass = tab == "HISTORY" ? "nav-link active" : "nav-link";
+            lnkViewTabMaster.CssClass = tab == "MASTER" ? "nav-link active" : "nav-link";
         }
 
         protected void lnkViewTabOncharge_Click(object sender, EventArgs e)
         {
             HideStatus();
             SetActiveTab("ONCHARGE");
+            LoadOnchargeMasterDropdowns();
+            UpdateReturnFromVisibility();
         }
 
         protected void lnkViewTabStock_Click(object sender, EventArgs e)
         {
             HideStatus();
             SetActiveTab("STOCK");
+            LoadOnchargeMasterDropdowns();
             BindStockGrid();
         }
 
@@ -142,6 +149,13 @@ namespace CG_Dashboard
             SetActiveTab("HISTORY");
             pnlVoucherDetail.Visible = false;
             BindHistoryGrid();
+        }
+
+        protected void lnkViewTabMaster_Click(object sender, EventArgs e)
+        {
+            HideStatus();
+            SetActiveTab("MASTER");
+            BindMasterGrid();
         }
 
         private static DataTable QueryTable(string sql, params SqlParameter[] parameters)
@@ -221,14 +235,146 @@ ORDER BY CategoryName;";
             {
                 ddlStockCategory.Items.Add(new ListItem(Convert.ToString(r["CategoryName"]), Convert.ToString(r["CategoryID"])));
             }
+
+            LoadOnchargeMasterDropdowns();
+            LoadReturnFromUnitsDropdown();
+            UpdateReturnFromVisibility();
+        }
+
+        private void LoadReturnFromUnitsDropdown()
+        {
+            string prev = ddlReturnFromUnit.SelectedValue;
+            ddlReturnFromUnit.Items.Clear();
+            ddlReturnFromUnit.Items.Add(new ListItem("-- Select Base / Station / Unit --", ""));
+
+            DataTable dt = QueryTable(@"
+SELECT UnitName
+FROM dbo.Kit_Return_Units
+WHERE IsActive = 1
+ORDER BY SortOrder, UnitName;");
+
+            foreach (DataRow r in dt.Rows)
+            {
+                string u = Convert.ToString(r["UnitName"]).Trim();
+                if (!string.IsNullOrEmpty(u))
+                    ddlReturnFromUnit.Items.Add(new ListItem(u, u));
+            }
+            ddlReturnFromUnit.Items.Add(new ListItem("Other (Specify Manually)", "__OTHER__"));
+
+            if (!string.IsNullOrEmpty(prev) && ddlReturnFromUnit.Items.FindByValue(prev) != null)
+                ddlReturnFromUnit.SelectedValue = prev;
+        }
+
+        private void UpdateReturnFromVisibility()
+        {
+            string typeCode = ddlReceiptType.SelectedValue ?? string.Empty;
+            bool isUsedReturn = typeCode.IndexOf("Return", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                string.Equals(ddlStockCondition.SelectedValue, "UsedServiceable", StringComparison.OrdinalIgnoreCase);
+
+            ddlReturnFromUnit.Visible = isUsedReturn;
+            lblSupplierOrReturnLabel.Text = isUsedReturn ? "Received From (Base / Station / Unit)" : "Supplier / Delivering Unit";
+            if (isUsedReturn)
+            {
+                bool isOther = ddlReturnFromUnit.SelectedValue == "__OTHER__";
+                txtSupplierOrUnit.Visible = isOther;
+                if (!isOther && !string.IsNullOrEmpty(ddlReturnFromUnit.SelectedValue))
+                    txtSupplierOrUnit.Text = ddlReturnFromUnit.SelectedValue;
+            }
+            else
+            {
+                txtSupplierOrUnit.Visible = true;
+            }
+        }
+
+        protected void ddlReturnFromUnit_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (ddlReturnFromUnit.SelectedValue == "__OTHER__")
+            {
+                txtSupplierOrUnit.Visible = true;
+                txtSupplierOrUnit.Text = string.Empty;
+                txtSupplierOrUnit.Focus();
+            }
+            else
+            {
+                txtSupplierOrUnit.Visible = false;
+                txtSupplierOrUnit.Text = ddlReturnFromUnit.SelectedValue;
+            }
+        }
+
+        private void LoadOnchargeMasterDropdowns()
+        {
+            string prevReceipt = ddlReceiptType.SelectedValue;
+            string prevCond = ddlStockCondition.SelectedValue;
+            string prevFilterCond = ddlStockCondFilter.SelectedValue;
+
+            const string sql = @"
+SELECT TypeCode, TypeName
+FROM dbo.Kit_Receipt_Types
+WHERE IsActive = 1
+ORDER BY SortOrder, TypeName;
+
+SELECT ConditionCode, ConditionName
+FROM dbo.Kit_Stock_Conditions
+WHERE IsActive = 1
+ORDER BY SortOrder, ConditionName;";
+
+            var ds = new DataSet();
+            using (var con = KitDatabase.CreateConnection())
+            using (var cmd = new SqlCommand(sql, con))
+            using (var da = new SqlDataAdapter(cmd))
+            {
+                da.Fill(ds);
+            }
+
+            ddlReceiptType.Items.Clear();
+            foreach (DataRow r in ds.Tables[0].Rows)
+            {
+                ddlReceiptType.Items.Add(new ListItem(Convert.ToString(r["TypeName"]), Convert.ToString(r["TypeCode"])));
+            }
+            if (!string.IsNullOrEmpty(prevReceipt) && ddlReceiptType.Items.FindByValue(prevReceipt) != null)
+                ddlReceiptType.SelectedValue = prevReceipt;
+
+            ddlStockCondition.Items.Clear();
+            ddlStockCondFilter.Items.Clear();
+            ddlStockCondFilter.Items.Add(new ListItem("All Conditions", ""));
+            ddlMasterDefaultCond.Items.Clear();
+            ddlMasterDefaultCond.Items.Add(new ListItem("(None)", ""));
+            foreach (DataRow r in ds.Tables[1].Rows)
+            {
+                string code = Convert.ToString(r["ConditionCode"]);
+                string name = Convert.ToString(r["ConditionName"]);
+                ddlStockCondition.Items.Add(new ListItem(name, code));
+                ddlStockCondFilter.Items.Add(new ListItem(name, code));
+                ddlMasterDefaultCond.Items.Add(new ListItem(name, code));
+            }
+            if (!string.IsNullOrEmpty(prevCond) && ddlStockCondition.Items.FindByValue(prevCond) != null)
+                ddlStockCondition.SelectedValue = prevCond;
+            if (!string.IsNullOrEmpty(prevFilterCond) && ddlStockCondFilter.Items.FindByValue(prevFilterCond) != null)
+                ddlStockCondFilter.SelectedValue = prevFilterCond;
         }
 
         protected void ddlReceiptType_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (ddlReceiptType.SelectedValue == "UsedReturn_KHTF")
+            string typeCode = ddlReceiptType.SelectedValue;
+            if (string.IsNullOrEmpty(typeCode)) return;
+
+            DataTable dt = QueryTable("SELECT DefaultConditionCode FROM dbo.Kit_Receipt_Types WHERE TypeCode = @c;", new SqlParameter("@c", typeCode));
+            if (dt.Rows.Count > 0)
+            {
+                string defCond = Convert.ToString(dt.Rows[0]["DefaultConditionCode"]).Trim();
+                if (!string.IsNullOrEmpty(defCond) && ddlStockCondition.Items.FindByValue(defCond) != null)
+                {
+                    ddlStockCondition.SelectedValue = defCond;
+                    UpdateReturnFromVisibility();
+                    return;
+                }
+            }
+
+            if (typeCode == "UsedReturn_KHTF" && ddlStockCondition.Items.FindByValue("UsedServiceable") != null)
                 ddlStockCondition.SelectedValue = "UsedServiceable";
-            else
+            else if (ddlStockCondition.Items.FindByValue("New") != null)
                 ddlStockCondition.SelectedValue = "New";
+            UpdateReturnFromVisibility();
         }
 
         protected void ddlKitItem_SelectedIndexChanged(object sender, EventArgs e)
@@ -722,6 +868,7 @@ SELECT TOP 100
     SupplierOrUnit,
     TotalLines,
     TotalQuantity,
+    Status,
     CreatedBy
 FROM dbo.Kit_Oncharge_Headers
 {where}
@@ -777,12 +924,421 @@ ORDER BY i.OnchargeItemID;", new SqlParameter("@id", onchargeId));
                 gvVoucherDetailLines.DataSource = lines;
                 gvVoucherDetailLines.DataBind();
                 pnlVoucherDetail.Visible = true;
+                return;
+            }
+
+            if (e.CommandName == "VoidVoucher")
+            {
+                if (!CanVoidTransaction)
+                {
+                    ShowStatus("You do not have permission to void transactions. Contact a Kit Manager or Administrator.", isSuccess: false);
+                    return;
+                }
+                int onchargeId;
+                if (!int.TryParse(Convert.ToString(e.CommandArgument), out onchargeId))
+                    return;
+
+                string voucherNo = string.Empty;
+                string storeLocation = string.Empty;
+
+                using (var con = KitDatabase.CreateConnection())
+                {
+                    con.Open();
+                    using (var tx = con.BeginTransaction())
+                    {
+                        try
+                        {
+                            string currentStatus = string.Empty;
+                            using (var hCmd = new SqlCommand("SELECT VoucherNo, StoreLocation, Status FROM dbo.Kit_Oncharge_Headers WITH (UPDLOCK, ROWLOCK) WHERE OnchargeID = @id;", con, tx))
+                            {
+                                hCmd.Parameters.AddWithValue("@id", onchargeId);
+                                using (var r = hCmd.ExecuteReader())
+                                {
+                                    if (!r.Read())
+                                    {
+                                        tx.Rollback();
+                                        ShowStatus("Oncharge voucher not found.", isSuccess: false);
+                                        return;
+                                    }
+                                    voucherNo = Convert.ToString(r["VoucherNo"]);
+                                    storeLocation = Convert.ToString(r["StoreLocation"]);
+                                    currentStatus = Convert.ToString(r["Status"]);
+                                }
+                            }
+
+                            if (string.Equals(currentStatus, "Voided", StringComparison.OrdinalIgnoreCase))
+                            {
+                                tx.Rollback();
+                                ShowStatus($"Voucher '{voucherNo}' is already voided.", isSuccess: false);
+                                return;
+                            }
+
+                            var items = new List<Tuple<int, string, string, decimal>>();
+                            using (var iCmd = new SqlCommand("SELECT KitItemID, ItemSize, StockCondition, Quantity FROM dbo.Kit_Oncharge_Items WHERE OnchargeID = @id;", con, tx))
+                            {
+                                iCmd.Parameters.AddWithValue("@id", onchargeId);
+                                using (var r = iCmd.ExecuteReader())
+                                {
+                                    while (r.Read())
+                                    {
+                                        items.Add(Tuple.Create(
+                                            Convert.ToInt32(r["KitItemID"]),
+                                            Convert.ToString(r["ItemSize"]),
+                                            Convert.ToString(r["StockCondition"]),
+                                            Convert.ToDecimal(r["Quantity"])));
+                                    }
+                                }
+                            }
+
+                            foreach (var it in items)
+                            {
+                                decimal bal = 0m;
+                                using (var bCmd = new SqlCommand(@"
+SELECT QuantityOnHand FROM dbo.Kit_Stock_Balances WITH (UPDLOCK, ROWLOCK)
+WHERE KitItemID = @kid AND StoreLocation = @store AND ItemSize = @sz AND StockCondition = @cond;", con, tx))
+                                {
+                                    bCmd.Parameters.AddWithValue("@kid", it.Item1);
+                                    bCmd.Parameters.AddWithValue("@store", storeLocation);
+                                    bCmd.Parameters.AddWithValue("@sz", it.Item2);
+                                    bCmd.Parameters.AddWithValue("@cond", it.Item3);
+                                    object raw = bCmd.ExecuteScalar();
+                                    bal = raw == null || raw == DBNull.Value ? 0m : Convert.ToDecimal(raw);
+                                }
+
+                                if (bal < it.Item4)
+                                {
+                                    tx.Rollback();
+                                    ShowStatus($"Cannot void voucher '{voucherNo}' because some or all of its stock has already been issued or written off (Available: {bal:0.##}, Voucher Qty: {it.Item4:0.##}).", isSuccess: false);
+                                    return;
+                                }
+
+                                decimal newBal = bal - it.Item4;
+                                using (var uCmd = new SqlCommand(@"
+UPDATE dbo.Kit_Stock_Balances
+SET QuantityOnHand = QuantityOnHand - @qty, ModifiedBy = @actor, ModifiedDate = GETDATE()
+WHERE KitItemID = @kid AND StoreLocation = @store AND ItemSize = @sz AND StockCondition = @cond;", con, tx))
+                                {
+                                    uCmd.Parameters.AddWithValue("@kid", it.Item1);
+                                    uCmd.Parameters.AddWithValue("@store", storeLocation);
+                                    uCmd.Parameters.AddWithValue("@sz", it.Item2);
+                                    uCmd.Parameters.AddWithValue("@cond", it.Item3);
+                                    uCmd.Parameters.AddWithValue("@qty", it.Item4);
+                                    uCmd.Parameters.AddWithValue("@actor", CurrentActor);
+                                    uCmd.ExecuteNonQuery();
+                                }
+
+                                using (var lCmd = new SqlCommand(@"
+INSERT INTO dbo.Kit_Stock_Ledger
+    (KitItemID, StoreLocation, ItemSize, StockCondition, MovementType, ReferenceNo, QtyChange, BalanceAfter, Notes, CreatedBy, CreatedDate)
+VALUES
+    (@kid, @store, @sz, @cond, N'VOID_ONCHARGE', @vno, @qchg, @bal, N'Voided Oncharge Voucher', @actor, GETDATE());", con, tx))
+                                {
+                                    lCmd.Parameters.AddWithValue("@kid", it.Item1);
+                                    lCmd.Parameters.AddWithValue("@store", storeLocation);
+                                    lCmd.Parameters.AddWithValue("@sz", it.Item2);
+                                    lCmd.Parameters.AddWithValue("@cond", it.Item3);
+                                    lCmd.Parameters.AddWithValue("@vno", voucherNo);
+                                    lCmd.Parameters.AddWithValue("@qchg", -it.Item4);
+                                    lCmd.Parameters.AddWithValue("@bal", newBal);
+                                    lCmd.Parameters.AddWithValue("@actor", CurrentActor);
+                                    lCmd.ExecuteNonQuery();
+                                }
+                            }
+
+                            using (var vCmd = new SqlCommand(@"
+UPDATE dbo.Kit_Oncharge_Headers
+SET Status = N'Voided', VoidedBy = @actor, VoidedDate = GETDATE(), VoidReason = N'Voided by operator'
+WHERE OnchargeID = @id;", con, tx))
+                            {
+                                vCmd.Parameters.AddWithValue("@actor", CurrentActor);
+                                vCmd.Parameters.AddWithValue("@id", onchargeId);
+                                vCmd.ExecuteNonQuery();
+                            }
+
+                            tx.Commit();
+                        }
+                        catch (Exception ex)
+                        {
+                            tx.Rollback();
+                            ShowStatus("Error voiding oncharge voucher: " + ex.Message, isSuccess: false);
+                            return;
+                        }
+                    }
+                }
+
+                PermissionManager.LogUserActivity(CurrentActor, "KitOnchargeVoided", $"Voided oncharge voucher {voucherNo}", "Kit_Oncharge.aspx");
+                pnlVoucherDetail.Visible = false;
+                BindHistoryGrid();
+                ShowStatus($"Oncharge voucher '{voucherNo}' voided and stock reversed.", isSuccess: true);
             }
         }
 
         protected void btnCloseDetail_Click(object sender, EventArgs e)
         {
             pnlVoucherDetail.Visible = false;
+        }
+
+        protected void MasterKind_Click(object sender, EventArgs e)
+        {
+            HideStatus();
+            var btn = sender as LinkButton;
+            string kind = btn != null ? btn.CommandArgument : "RECEIPT_TYPES";
+            hdnMasterKind.Value = kind;
+            ClearMasterForm();
+            BindMasterGrid();
+        }
+
+        private void ClearMasterForm()
+        {
+            hdnEditMasterID.Value = "0";
+            txtMasterCode.Text = string.Empty;
+            txtMasterName.Text = string.Empty;
+            txtMasterSortOrder.Text = "10";
+            chkMasterActive.Checked = true;
+            if (ddlMasterDefaultCond.Items.Count > 0)
+                ddlMasterDefaultCond.SelectedIndex = 0;
+        }
+
+        private void BindMasterGrid()
+        {
+            string kind = string.IsNullOrEmpty(hdnMasterKind.Value) ? "RECEIPT_TYPES" : hdnMasterKind.Value;
+            bool isReceiptTypes = kind == "RECEIPT_TYPES";
+            bool isConditions = kind == "STOCK_CONDITIONS";
+            bool isReturnUnits = kind == "RETURN_UNITS";
+
+            lnkSelectMasterReceiptTypes.CssClass = isReceiptTypes ? "kit-master-pill active" : "kit-master-pill";
+            lnkSelectMasterConditions.CssClass = isConditions ? "kit-master-pill active" : "kit-master-pill";
+            lnkSelectMasterReturnUnits.CssClass = isReturnUnits ? "kit-master-pill active" : "kit-master-pill";
+
+            lblMasterFormTitle.Text = isReceiptTypes ? "Add / Edit Receipt Type"
+                                    : isConditions ? "Add / Edit Stock Condition"
+                                    : "Add / Edit Return Base / Unit";
+            lblMasterListTitle.Text = isReceiptTypes ? "Receipt Types"
+                                    : isConditions ? "Stock Conditions"
+                                    : "Return From Bases / Units";
+            divMasterDefaultCond.Visible = isReceiptTypes;
+
+            string sql = isReceiptTypes
+                ? @"SELECT ReceiptTypeID AS RecordID, TypeCode AS CodeVal, TypeName AS NameVal, ISNULL(DefaultConditionCode, '-') AS ExtraVal, SortOrder AS SortVal, IsActive
+                    FROM dbo.Kit_Receipt_Types ORDER BY SortOrder, TypeName;"
+                : isConditions
+                ? @"SELECT ConditionID AS RecordID, ConditionCode AS CodeVal, ConditionName AS NameVal, N'-' AS ExtraVal, SortOrder AS SortVal, IsActive
+                    FROM dbo.Kit_Stock_Conditions ORDER BY SortOrder, ConditionName;"
+                : @"SELECT ReturnUnitID AS RecordID, UnitCode AS CodeVal, UnitName AS NameVal, N'-' AS ExtraVal, SortOrder AS SortVal, IsActive
+                    FROM dbo.Kit_Return_Units ORDER BY SortOrder, UnitName;";
+
+            DataTable dt = QueryTable(sql);
+            gvMasterList.DataSource = dt;
+            gvMasterList.DataBind();
+            lblMasterCountPill.Text = dt.Rows.Count + " entries";
+        }
+
+        protected void btnSaveMaster_Click(object sender, EventArgs e)
+        {
+            HideStatus();
+            if (!CanModify()) return;
+
+            string kind = string.IsNullOrEmpty(hdnMasterKind.Value) ? "RECEIPT_TYPES" : hdnMasterKind.Value;
+            bool isReceiptTypes = kind == "RECEIPT_TYPES";
+            bool isConditions = kind == "STOCK_CONDITIONS";
+
+            string code = (txtMasterCode.Text ?? string.Empty).Trim();
+            string name = (txtMasterName.Text ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(name))
+            {
+                ShowStatus("Code / Key and Display Label are required.", isSuccess: false);
+                return;
+            }
+
+            int sortOrder;
+            if (!int.TryParse((txtMasterSortOrder.Text ?? string.Empty).Trim(), out sortOrder))
+                sortOrder = 10;
+
+            int editId;
+            int.TryParse(hdnEditMasterID.Value, out editId);
+            bool isActive = chkMasterActive.Checked;
+            string defaultCond = isReceiptTypes ? (ddlMasterDefaultCond.SelectedValue ?? string.Empty).Trim() : string.Empty;
+
+            try
+            {
+                using (var con = KitDatabase.CreateConnection())
+                {
+                    con.Open();
+                    string sql;
+                    if (isReceiptTypes)
+                    {
+                        sql = editId > 0
+                            ? @"UPDATE dbo.Kit_Receipt_Types
+                                SET TypeCode = @code, TypeName = @name, DefaultConditionCode = @def, SortOrder = @sort, IsActive = @act, ModifiedBy = @actor, ModifiedDate = GETDATE()
+                                WHERE ReceiptTypeID = @id;"
+                            : @"INSERT INTO dbo.Kit_Receipt_Types (TypeCode, TypeName, DefaultConditionCode, SortOrder, IsActive, CreatedBy, CreatedDate)
+                                VALUES (@code, @name, @def, @sort, @act, @actor, GETDATE());";
+                    }
+                    else if (isConditions)
+                    {
+                        sql = editId > 0
+                            ? @"UPDATE dbo.Kit_Stock_Conditions
+                                SET ConditionCode = @code, ConditionName = @name, SortOrder = @sort, IsActive = @act, ModifiedBy = @actor, ModifiedDate = GETDATE()
+                                WHERE ConditionID = @id;"
+                            : @"INSERT INTO dbo.Kit_Stock_Conditions (ConditionCode, ConditionName, SortOrder, IsActive, CreatedBy, CreatedDate)
+                                VALUES (@code, @name, @sort, @act, @actor, GETDATE());";
+                    }
+                    else
+                    {
+                        sql = editId > 0
+                            ? @"UPDATE dbo.Kit_Return_Units
+                                SET UnitCode = @code, UnitName = @name, SortOrder = @sort, IsActive = @act, ModifiedBy = @actor, ModifiedDate = GETDATE()
+                                WHERE ReturnUnitID = @id;"
+                            : @"INSERT INTO dbo.Kit_Return_Units (UnitCode, UnitName, SortOrder, IsActive, CreatedBy, CreatedDate)
+                                VALUES (@code, @name, @sort, @act, @actor, GETDATE());";
+                    }
+
+                    using (var cmd = new SqlCommand(sql, con))
+                    {
+                        cmd.Parameters.AddWithValue("@code", code);
+                        cmd.Parameters.AddWithValue("@name", name);
+                        cmd.Parameters.AddWithValue("@sort", sortOrder);
+                        cmd.Parameters.AddWithValue("@act", isActive);
+                        cmd.Parameters.AddWithValue("@actor", CurrentActor);
+                        if (isReceiptTypes)
+                            cmd.Parameters.AddWithValue("@def", string.IsNullOrEmpty(defaultCond) ? (object)DBNull.Value : defaultCond);
+                        if (editId > 0)
+                            cmd.Parameters.AddWithValue("@id", editId);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+                ClearMasterForm();
+                BindMasterGrid();
+                LoadOnchargeMasterDropdowns();
+                LoadReturnFromUnitsDropdown();
+                ShowStatus("Entry saved successfully.", isSuccess: true);
+            }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                ShowStatus("An entry with the same Code or Display Label already exists.", isSuccess: false);
+            }
+            catch (Exception ex)
+            {
+                ShowStatus("Error saving entry: " + ex.Message, isSuccess: false);
+            }
+        }
+
+        protected void btnCancelMasterEdit_Click(object sender, EventArgs e)
+        {
+            HideStatus();
+            ClearMasterForm();
+        }
+
+        protected void gvMasterList_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            HideStatus();
+            int id;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id) || id <= 0) return;
+
+            string kind = string.IsNullOrEmpty(hdnMasterKind.Value) ? "RECEIPT_TYPES" : hdnMasterKind.Value;
+            bool isReceiptTypes = kind == "RECEIPT_TYPES";
+            bool isConditions = kind == "STOCK_CONDITIONS";
+
+            if (e.CommandName == "EditMaster")
+            {
+                string sql = isReceiptTypes
+                    ? "SELECT ReceiptTypeID, TypeCode, TypeName, DefaultConditionCode, SortOrder, IsActive FROM dbo.Kit_Receipt_Types WHERE ReceiptTypeID = @id;"
+                    : isConditions
+                    ? "SELECT ConditionID, ConditionCode, ConditionName, SortOrder, IsActive FROM dbo.Kit_Stock_Conditions WHERE ConditionID = @id;"
+                    : "SELECT ReturnUnitID, UnitCode, UnitName, SortOrder, IsActive FROM dbo.Kit_Return_Units WHERE ReturnUnitID = @id;";
+
+                DataTable dt = QueryTable(sql, new SqlParameter("@id", id));
+                if (dt.Rows.Count == 0) return;
+
+                DataRow r = dt.Rows[0];
+                hdnEditMasterID.Value = Convert.ToString(id);
+                txtMasterCode.Text = Convert.ToString(r[1]);
+                txtMasterName.Text = Convert.ToString(r[2]);
+                if (isReceiptTypes)
+                {
+                    string defCond = Convert.ToString(r["DefaultConditionCode"]).Trim();
+                    if (ddlMasterDefaultCond.Items.FindByValue(defCond) != null)
+                        ddlMasterDefaultCond.SelectedValue = defCond;
+                    else if (ddlMasterDefaultCond.Items.Count > 0)
+                        ddlMasterDefaultCond.SelectedIndex = 0;
+                }
+                txtMasterSortOrder.Text = Convert.ToString(r["SortOrder"]);
+                chkMasterActive.Checked = Convert.ToBoolean(r["IsActive"]);
+                return;
+            }
+
+            if (!CanModify()) return;
+
+            if (e.CommandName == "ToggleMaster")
+            {
+                string sql = isReceiptTypes
+                    ? "UPDATE dbo.Kit_Receipt_Types SET IsActive = CASE WHEN IsActive = 1 THEN 0 ELSE 1 END, ModifiedBy = @actor, ModifiedDate = GETDATE() WHERE ReceiptTypeID = @id;"
+                    : isConditions
+                    ? "UPDATE dbo.Kit_Stock_Conditions SET IsActive = CASE WHEN IsActive = 1 THEN 0 ELSE 1 END, ModifiedBy = @actor, ModifiedDate = GETDATE() WHERE ConditionID = @id;"
+                    : "UPDATE dbo.Kit_Return_Units SET IsActive = CASE WHEN IsActive = 1 THEN 0 ELSE 1 END, ModifiedBy = @actor, ModifiedDate = GETDATE() WHERE ReturnUnitID = @id;";
+
+                using (var con = KitDatabase.CreateConnection())
+                using (var cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@actor", CurrentActor);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                BindMasterGrid();
+                LoadOnchargeMasterDropdowns();
+                LoadReturnFromUnitsDropdown();
+                ShowStatus("Status updated.", isSuccess: true);
+                return;
+            }
+
+            if (e.CommandName == "DeleteMaster")
+            {
+                using (var con = KitDatabase.CreateConnection())
+                {
+                    con.Open();
+                    if (isReceiptTypes || isConditions)
+                    {
+                        string checkSql = isReceiptTypes
+                            ? @"SELECT COUNT(1) FROM dbo.Kit_Oncharge_Headers h
+                                INNER JOIN dbo.Kit_Receipt_Types rt ON rt.TypeCode = h.ReceiptType
+                                WHERE rt.ReceiptTypeID = @id;"
+                            : @"SELECT (SELECT COUNT(1) FROM dbo.Kit_Oncharge_Items i INNER JOIN dbo.Kit_Stock_Conditions sc ON sc.ConditionCode = i.StockCondition WHERE sc.ConditionID = @id)
+                                     + (SELECT COUNT(1) FROM dbo.Kit_Stock_Balances b INNER JOIN dbo.Kit_Stock_Conditions sc ON sc.ConditionCode = b.StockCondition WHERE sc.ConditionID = @id);";
+
+                        using (var chk = new SqlCommand(checkSql, con))
+                        {
+                            chk.Parameters.AddWithValue("@id", id);
+                            if (Convert.ToInt32(chk.ExecuteScalar()) > 0)
+                            {
+                                ShowStatus("Cannot delete this entry because it is already used in oncharge records or stock balances. You can disable it instead.", isSuccess: false);
+                                return;
+                            }
+                        }
+                    }
+
+                    string delSql = isReceiptTypes
+                        ? "DELETE FROM dbo.Kit_Receipt_Types WHERE ReceiptTypeID = @id;"
+                        : isConditions
+                        ? "DELETE FROM dbo.Kit_Stock_Conditions WHERE ConditionID = @id;"
+                        : "DELETE FROM dbo.Kit_Return_Units WHERE ReturnUnitID = @id;";
+
+                    using (var del = new SqlCommand(delSql, con))
+                    {
+                        del.Parameters.AddWithValue("@id", id);
+                        del.ExecuteNonQuery();
+                    }
+                }
+
+                if (hdnEditMasterID.Value == Convert.ToString(id))
+                    ClearMasterForm();
+                BindMasterGrid();
+                LoadOnchargeMasterDropdowns();
+                LoadReturnFromUnitsDropdown();
+                ShowStatus("Entry deleted.", isSuccess: true);
+            }
         }
     }
 }

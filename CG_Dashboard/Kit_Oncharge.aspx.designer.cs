@@ -17,6 +17,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.LinkButton lnkViewTabOncharge;
         protected global::System.Web.UI.WebControls.LinkButton lnkViewTabStock;
         protected global::System.Web.UI.WebControls.LinkButton lnkViewTabHistory;
+        protected global::System.Web.UI.WebControls.LinkButton lnkViewTabMaster;
         protected global::System.Web.UI.WebControls.Panel pnlTabOncharge;
         protected global::System.Web.UI.WebControls.HiddenField hdnEntryToken;
         protected global::System.Web.UI.WebControls.TextBox txtVoucherNo;
@@ -24,6 +25,8 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.DropDownList ddlReceiptType;
         protected global::System.Web.UI.WebControls.TextBox txtStoreLocation;
         protected global::System.Web.UI.WebControls.TextBox txtAuthorityRef;
+        protected global::System.Web.UI.WebControls.Label lblSupplierOrReturnLabel;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReturnFromUnit;
         protected global::System.Web.UI.WebControls.TextBox txtSupplierOrUnit;
         protected global::System.Web.UI.WebControls.TextBox txtHeaderRemarks;
         protected global::System.Web.UI.WebControls.DropDownList ddlKitItem;
@@ -62,5 +65,23 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Button btnFilterHistory;
         protected global::System.Web.UI.WebControls.Button btnClearHistory;
         protected global::System.Web.UI.WebControls.GridView gvOnchargeHistory;
+        protected global::System.Web.UI.WebControls.Panel pnlTabMaster;
+        protected global::System.Web.UI.WebControls.HiddenField hdnMasterKind;
+        protected global::System.Web.UI.WebControls.LinkButton lnkSelectMasterReceiptTypes;
+        protected global::System.Web.UI.WebControls.LinkButton lnkSelectMasterConditions;
+        protected global::System.Web.UI.WebControls.LinkButton lnkSelectMasterReturnUnits;
+        protected global::System.Web.UI.WebControls.Label lblMasterFormTitle;
+        protected global::System.Web.UI.WebControls.HiddenField hdnEditMasterID;
+        protected global::System.Web.UI.WebControls.TextBox txtMasterCode;
+        protected global::System.Web.UI.WebControls.TextBox txtMasterName;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divMasterDefaultCond;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMasterDefaultCond;
+        protected global::System.Web.UI.WebControls.TextBox txtMasterSortOrder;
+        protected global::System.Web.UI.WebControls.CheckBox chkMasterActive;
+        protected global::System.Web.UI.WebControls.Button btnSaveMaster;
+        protected global::System.Web.UI.WebControls.Button btnCancelMasterEdit;
+        protected global::System.Web.UI.WebControls.Label lblMasterListTitle;
+        protected global::System.Web.UI.WebControls.Label lblMasterCountPill;
+        protected global::System.Web.UI.WebControls.GridView gvMasterList;
     }
 }

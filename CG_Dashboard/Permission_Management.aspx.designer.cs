@@ -39,6 +39,8 @@ namespace CG_Dashboard {
         protected global::System.Web.UI.WebControls.CheckBox chkModKit;
         protected global::System.Web.UI.WebControls.CheckBox chkModUserMgmt;
         protected global::System.Web.UI.WebControls.CheckBox chkModGeneralsAdmin;
+        protected global::System.Web.UI.WebControls.CheckBox chkModDefaultUser;
+        protected global::System.Web.UI.WebControls.Panel pnlConfigDefaultUser;
         protected global::System.Web.UI.WebControls.Panel pnlNoModuleSelected;
         protected global::System.Web.UI.WebControls.Panel pnlRoleConfigSection;
         protected global::System.Web.UI.WebControls.Panel pnlConfigBar;

@@ -389,7 +389,7 @@
                     <asp:Panel ID="pnlFilterBar" runat="server" DefaultButton="btnFilterItems" CssClass="row kit-filter-bar mb-3 align-items-end">
                         <div class="col-md-4 mb-2">
                             <label for="<%= txtFilterSearch.ClientID %>" class="small font-weight-bold mb-1">Search Code / Name / Remarks</label>
-                            <asp:TextBox ID="txtFilterSearch" runat="server" CssClass="form-control form-control-sm" placeholder="Type code or item name..." />
+                            <asp:TextBox ID="txtFilterSearch" runat="server" CssClass="form-control form-control-sm" autocomplete="off" placeholder="Type code or item name..." />
                         </div>
                         <div class="col-md-3 mb-2">
                             <label for="<%= ddlFilterCategory.ClientID %>" class="small font-weight-bold mb-1">Category</label>
@@ -618,4 +618,33 @@
             </div>
         </asp:Panel>
     </div>
+
+    <script>
+        (function () {
+            var searchBox = document.getElementById('<%= txtFilterSearch.ClientID %>');
+            var searchBtn = document.getElementById('<%= btnFilterItems.ClientID %>');
+            if (!searchBox || !searchBtn) return;
+
+            var focusKey = 'kitRegister_restoreSearchFocus';
+            if (window.sessionStorage && sessionStorage.getItem(focusKey) === '1') {
+                sessionStorage.removeItem(focusKey);
+                searchBox.focus();
+                var len = searchBox.value.length;
+                if (searchBox.setSelectionRange) {
+                    searchBox.setSelectionRange(len, len);
+                }
+            }
+
+            var timer = null;
+            searchBox.addEventListener('input', function () {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(function () {
+                    if (window.sessionStorage) {
+                        sessionStorage.setItem(focusKey, '1');
+                    }
+                    searchBtn.click();
+                }, 300);
+            });
+        })();
+    </script>
 </asp:Content>

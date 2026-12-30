@@ -357,6 +357,21 @@
                         <a id="lnkKitOncharge" runat="server" href="Kit_Oncharge.aspx" class="list-group-item list-group-item-action ps-5">
                             <i class="fas fa-truck-loading me-1"></i> &#x25B8; Oncharge Item
                         </a>
+                        <a id="lnkKitIssue" runat="server" href="Kit_Issue.aspx" class="list-group-item list-group-item-action ps-5">
+                            <i class="fas fa-user-check me-1"></i> &#x25B8; Issue Kit Items
+                        </a>
+                        <a id="lnkKitLossDamage" runat="server" href="Kit_Loss_Damage.aspx" class="list-group-item list-group-item-action ps-5">
+                            <i class="fas fa-exclamation-triangle me-1"></i> &#x25B8; Loss &amp; Damage
+                        </a>
+                        <a id="lnkKitDashboard" runat="server" href="Kit_Dashboard.aspx" class="list-group-item list-group-item-action ps-5">
+                            <i class="fas fa-chart-pie me-1"></i> &#x25B8; Kit Dashboard
+                        </a>
+                        <a id="lnkKitReports" runat="server" href="Kit_Reports.aspx" class="list-group-item list-group-item-action ps-5">
+                            <i class="fas fa-file-alt me-1"></i> &#x25B8; Kit Reports
+                        </a>
+                        <a id="lnkKitAdjustStock" runat="server" href="Kit_Adjust_Stock.aspx" class="list-group-item list-group-item-action ps-5">
+                            <i class="fas fa-sliders-h me-1"></i> &#x25B8; Adjust Quantity
+                        </a>
                     </div>
                     <script>
                         window.toggleKitMgmtSubMenu = function (btn) {

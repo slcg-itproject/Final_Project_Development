@@ -15,5 +15,10 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Panel pnlNoLinks;
         protected global::System.Web.UI.WebControls.Panel pnlRegisterKitItem;
         protected global::System.Web.UI.WebControls.Panel pnlOnchargeItem;
+        protected global::System.Web.UI.WebControls.Panel pnlIssueKitItems;
+        protected global::System.Web.UI.WebControls.Panel pnlLossDamage;
+        protected global::System.Web.UI.WebControls.Panel pnlKitDashboard;
+        protected global::System.Web.UI.WebControls.Panel pnlKitReports;
+        protected global::System.Web.UI.WebControls.Panel pnlAdjustStock;
     }
 }

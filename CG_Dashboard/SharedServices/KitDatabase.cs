@@ -58,16 +58,24 @@ namespace CG_Dashboard
                 if (schemaVerified) return;
                 using (var connection = CreateConnection())
                 using (var command = new SqlCommand(@"
-SELECT CASE WHEN COUNT(*) = 14
+SELECT CASE WHEN COUNT(*) = 22
     AND COL_LENGTH('dbo.Kit_Items', 'ItemCode') IS NOT NULL
     AND COL_LENGTH('dbo.Kit_Item_Entitlements', 'PersonnelCategory') IS NOT NULL
     AND COL_LENGTH('dbo.Kit_Oncharge_Headers', 'EntryToken') IS NOT NULL
+    AND COL_LENGTH('dbo.Kit_Issue_Headers', 'EntryToken') IS NOT NULL
+    AND COL_LENGTH('dbo.Kit_Loss_Damage_Headers', 'EntryToken') IS NOT NULL
+    AND COL_LENGTH('dbo.Kit_Stock_Adjustments', 'EntryToken') IS NOT NULL
+    AND COL_LENGTH('dbo.Kit_Receipt_Types', 'TypeCode') IS NOT NULL
+    AND COL_LENGTH('dbo.Kit_Stock_Conditions', 'ConditionCode') IS NOT NULL
+    AND COL_LENGTH('dbo.Kit_Return_Units', 'UnitCode') IS NOT NULL
     AND COL_LENGTH('dbo.Kit_Stock_Balances', 'QuantityOnHand') IS NOT NULL
     THEN 1 ELSE 0 END
 FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') AND name IN
 ('Kit_Categories','Kit_Size_Groups','Kit_Sources','Kit_Units','Kit_Replacement_Rules',
- 'Kit_Personnel_Groups','Kit_Rank_Notes','Kit_Items','Kit_Item_Entitlements',
- 'Kit_Stock_Balances','Kit_Oncharge_Headers','Kit_Oncharge_Items','Kit_Stock_Ledger','Kit_Audit_Log')", connection))
+ 'Kit_Personnel_Groups','Kit_Rank_Notes','Kit_Receipt_Types','Kit_Stock_Conditions','Kit_Return_Units',
+ 'Kit_Items','Kit_Item_Entitlements',
+ 'Kit_Stock_Balances','Kit_Oncharge_Headers','Kit_Oncharge_Items','Kit_Issue_Headers','Kit_Issue_Items',
+ 'Kit_Loss_Damage_Headers','Kit_Loss_Damage_Items','Kit_Stock_Adjustments','Kit_Stock_Ledger','Kit_Audit_Log')", connection))
                 {
                     connection.Open();
                     if (Convert.ToInt32(command.ExecuteScalar()) != 1)

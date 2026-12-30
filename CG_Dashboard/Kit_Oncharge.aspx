@@ -97,6 +97,88 @@
             font-size: 0.8rem;
             font-weight: 700;
         }
+        .kit-master-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .kit-master-pill {
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            padding: 0.45rem 0.95rem;
+            border: 1px solid #c5d4e2;
+            background: #f3f7fb;
+            color: #2c4760;
+            text-decoration: none !important;
+        }
+        .kit-master-pill:hover {
+            background: #e3f0fa;
+            color: #0d3b66;
+        }
+        .kit-master-pill.active {
+            background: #0d3b66;
+            border-color: #0d3b66;
+            color: #ffffff !important;
+        }
+        .kit-check-inline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.45rem 0;
+        }
+        .kit-check-inline input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+        }
+        .kit-combo {
+            position: relative;
+        }
+        .kit-combo-input {
+            padding-right: 2.2rem !important;
+            cursor: text;
+            background-color: #ffffff;
+        }
+        .kit-combo-arrow {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #4a6278;
+            pointer-events: none;
+            font-size: 0.85rem;
+        }
+        .kit-combo-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1055;
+            background: #ffffff;
+            border: 1px solid #b8cde0;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(13, 59, 102, 0.16);
+            max-height: 260px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 3px;
+        }
+        .kit-combo-option {
+            padding: 0.5rem 0.85rem;
+            font-size: 0.9rem;
+            color: #102a43;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f4f8;
+        }
+        .kit-combo-option:last-child {
+            border-bottom: none;
+        }
+        .kit-combo-option:hover,
+        .kit-combo-option.active {
+            background-color: #edf5fc;
+            color: #0d3b66;
+            font-weight: 600;
+        }
     </style>
 </asp:Content>
 
@@ -147,6 +229,11 @@
                     <i class="fas fa-history mr-1"></i> Oncharge History
                 </asp:LinkButton>
             </li>
+            <li class="nav-item">
+                <asp:LinkButton ID="lnkViewTabMaster" runat="server" CssClass="nav-link" OnClick="lnkViewTabMaster_Click" CausesValidation="false">
+                    <i class="fas fa-tags mr-1"></i> Manage Master Lists
+                </asp:LinkButton>
+            </li>
         </ul>
 
         <!-- TAB 1: ONCHARGE WORKFLOW -->
@@ -176,12 +263,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label for="<%= ddlReceiptType.ClientID %>" class="font-weight-bold">Receipt Type <span class="text-danger">*</span></label>
-                                    <asp:DropDownList ID="ddlReceiptType" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlReceiptType_SelectedIndexChanged">
-                                        <asp:ListItem Value="Procurement">New Procurement / Supplier Delivery</asp:ListItem>
-                                        <asp:ListItem Value="SLN_Receipt">SL Navy (SLN) Stores Receipt</asp:ListItem>
-                                        <asp:ListItem Value="UsedReturn_KHTF">Used &amp; Serviceable Return (KHTF)</asp:ListItem>
-                                        <asp:ListItem Value="Opening_Adjustment">Opening Stock / Stock-Take</asp:ListItem>
-                                    </asp:DropDownList>
+                                    <asp:DropDownList ID="ddlReceiptType" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlReceiptType_SelectedIndexChanged" />
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label for="<%= txtStoreLocation.ClientID %>" class="font-weight-bold">Receiving Store / Station <span class="text-danger">*</span></label>
@@ -195,7 +277,10 @@
                                     <asp:TextBox ID="txtAuthorityRef" runat="server" CssClass="form-control" MaxLength="150" placeholder="e.g. D(LOG)/2026/014 or INV-102" />
                                 </div>
                                 <div class="col-md-6 mb-3">
-                                    <label for="<%= txtSupplierOrUnit.ClientID %>" class="font-weight-bold">Supplier / Delivering Unit</label>
+                                    <label for="<%= txtSupplierOrUnit.ClientID %>" class="font-weight-bold">
+                                        <asp:Label ID="lblSupplierOrReturnLabel" runat="server" Text="Supplier / Delivering Unit" />
+                                    </label>
+                                    <asp:DropDownList ID="ddlReturnFromUnit" runat="server" CssClass="form-control mb-1" Visible="false" AutoPostBack="true" OnSelectedIndexChanged="ddlReturnFromUnit_SelectedIndexChanged" />
                                     <asp:TextBox ID="txtSupplierOrUnit" runat="server" CssClass="form-control" MaxLength="200" placeholder="e.g. SLN Stores / Contractor" />
                                 </div>
                             </div>
@@ -215,8 +300,14 @@
                         </div>
                         <div class="card-body kit-form p-3">
                             <div class="mb-3">
-                                <label for="<%= ddlKitItem.ClientID %>" class="font-weight-bold">Kit Item <span class="text-danger">*</span></label>
-                                <asp:DropDownList ID="ddlKitItem" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlKitItem_SelectedIndexChanged" />
+                                <label for="kitItemComboInput" class="font-weight-bold">Kit Item <span class="text-danger">*</span></label>
+                                <div class="kit-combo">
+                                    <input type="text" id="kitItemComboInput" class="form-control kit-combo-input" autocomplete="off"
+                                        placeholder="-- Select or type Kit Item --" />
+                                    <i class="fas fa-chevron-down kit-combo-arrow"></i>
+                                    <div id="kitItemComboMenu" class="kit-combo-menu"></div>
+                                </div>
+                                <asp:DropDownList ID="ddlKitItem" runat="server" CssClass="d-none" AutoPostBack="true" OnSelectedIndexChanged="ddlKitItem_SelectedIndexChanged" />
                             </div>
 
                             <div class="kit-stock-hint mb-3" id="divItemHint" runat="server">
@@ -231,10 +322,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label for="<%= ddlStockCondition.ClientID %>" class="font-weight-bold">Stock Condition <span class="text-danger">*</span></label>
-                                    <asp:DropDownList ID="ddlStockCondition" runat="server" CssClass="form-control">
-                                        <asp:ListItem Value="New">New Stock (Main Store)</asp:ListItem>
-                                        <asp:ListItem Value="UsedServiceable">Used &amp; Serviceable (Para 22a)</asp:ListItem>
-                                    </asp:DropDownList>
+                                    <asp:DropDownList ID="ddlStockCondition" runat="server" CssClass="form-control" />
                                 </div>
                             </div>
 
@@ -338,8 +426,6 @@
                             <label for="<%= ddlStockCondFilter.ClientID %>" class="small font-weight-bold mb-1">Condition</label>
                             <asp:DropDownList ID="ddlStockCondFilter" runat="server" CssClass="form-control form-control-sm">
                                 <asp:ListItem Value="">All Conditions</asp:ListItem>
-                                <asp:ListItem Value="New">New Stock</asp:ListItem>
-                                <asp:ListItem Value="UsedServiceable">Used &amp; Serviceable</asp:ListItem>
                             </asp:DropDownList>
                         </div>
                         <div class="col-md-1 mb-2">
@@ -453,10 +539,23 @@
                                 <asp:BoundField DataField="TotalLines" HeaderText="Lines" ItemStyle-CssClass="text-center" />
                                 <asp:BoundField DataField="TotalQuantity" HeaderText="Total Qty" DataFormatString="{0:0.##}" ItemStyle-CssClass="text-right font-weight-bold" />
                                 <asp:BoundField DataField="CreatedBy" HeaderText="Oncharged By" />
-                                <asp:TemplateField HeaderText="Details" ItemStyle-CssClass="text-center text-nowrap">
+                                <asp:TemplateField HeaderText="Status" ItemStyle-CssClass="text-center">
                                     <ItemTemplate>
-                                        <asp:LinkButton ID="btnViewVoucher" runat="server" CommandName="ViewVoucher" CommandArgument='<%# Eval("OnchargeID") %>' CssClass="btn btn-xs btn-sm btn-outline-primary" CausesValidation="false">
+                                        <span class='<%# string.Equals(Convert.ToString(Eval("Status")), "Voided", StringComparison.OrdinalIgnoreCase) ? "badge badge-danger" : "badge badge-success" %>'>
+                                            <%# Eval("Status") %>
+                                        </span>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:TemplateField HeaderText="Actions" ItemStyle-CssClass="text-center text-nowrap">
+                                    <ItemTemplate>
+                                        <asp:LinkButton ID="btnViewVoucher" runat="server" CommandName="ViewVoucher" CommandArgument='<%# Eval("OnchargeID") %>' CssClass="btn btn-xs btn-sm btn-outline-primary mr-1" CausesValidation="false">
                                             <i class="fas fa-eye"></i> View Items
+                                        </asp:LinkButton>
+                                        <asp:LinkButton ID="btnVoidVoucher" runat="server" CommandName="VoidVoucher" CommandArgument='<%# Eval("OnchargeID") %>'
+                                            CssClass="btn btn-xs btn-sm btn-outline-danger" CausesValidation="false"
+                                            Visible='<%# CanVoidTransaction && !string.Equals(Convert.ToString(Eval("Status")), "Voided", StringComparison.OrdinalIgnoreCase) %>'
+                                            OnClientClick="return confirm('Void this oncharge voucher? Stock quantities will be reversed if still available.');">
+                                            <i class="fas fa-ban"></i> Void
                                         </asp:LinkButton>
                                     </ItemTemplate>
                                 </asp:TemplateField>
@@ -469,5 +568,180 @@
                 </div>
             </div>
         </asp:Panel>
+
+        <!-- TAB 4: MANAGE RECEIPT TYPES & CONDITIONS -->
+        <asp:Panel ID="pnlTabMaster" runat="server" Visible="false">
+            <div class="card kit-card shadow-sm mb-3">
+                <div class="card-body py-3 px-3">
+                    <div class="small font-weight-bold text-uppercase text-muted mb-2">Select Oncharge Dropdown / Master List to Manage</div>
+                    <asp:HiddenField ID="hdnMasterKind" runat="server" Value="RECEIPT_TYPES" />
+                    <div class="kit-master-pills">
+                        <asp:LinkButton ID="lnkSelectMasterReceiptTypes" runat="server" CssClass="kit-master-pill active" OnClick="MasterKind_Click" CommandArgument="RECEIPT_TYPES" CausesValidation="false">
+                            <i class="fas fa-file-invoice mr-1"></i> Receipt Types
+                        </asp:LinkButton>
+                        <asp:LinkButton ID="lnkSelectMasterConditions" runat="server" CssClass="kit-master-pill" OnClick="MasterKind_Click" CommandArgument="STOCK_CONDITIONS" CausesValidation="false">
+                            <i class="fas fa-check-double mr-1"></i> Stock Conditions
+                        </asp:LinkButton>
+                        <asp:LinkButton ID="lnkSelectMasterReturnUnits" runat="server" CssClass="kit-master-pill" OnClick="MasterKind_Click" CommandArgument="RETURN_UNITS" CausesValidation="false">
+                            <i class="fas fa-building mr-1"></i> Return From Bases / Units
+                        </asp:LinkButton>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <div class="card kit-card shadow-sm">
+                        <div class="card-header py-2 px-3">
+                            <span class="kit-section-title">
+                                <i class="fas fa-edit mr-1"></i>
+                                <asp:Label ID="lblMasterFormTitle" runat="server" Text="Add / Edit Receipt Type" />
+                            </span>
+                        </div>
+                        <div class="card-body kit-form p-3">
+                            <asp:HiddenField ID="hdnEditMasterID" runat="server" Value="0" />
+                            <div class="mb-3">
+                                <label class="font-weight-bold small">Code / Key <span class="text-danger">*</span></label>
+                                <asp:TextBox ID="txtMasterCode" runat="server" CssClass="form-control" MaxLength="40" placeholder="e.g. Procurement or New" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="font-weight-bold small">Display Label <span class="text-danger">*</span></label>
+                                <asp:TextBox ID="txtMasterName" runat="server" CssClass="form-control" MaxLength="150" placeholder="e.g. New Procurement / Supplier Delivery" />
+                            </div>
+                            <div class="mb-3" id="divMasterDefaultCond" runat="server">
+                                <label class="font-weight-bold small">Default Stock Condition</label>
+                                <asp:DropDownList ID="ddlMasterDefaultCond" runat="server" CssClass="form-control" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="font-weight-bold small">Sort Order</label>
+                                <asp:TextBox ID="txtMasterSortOrder" runat="server" CssClass="form-control" TextMode="Number" Text="10" />
+                            </div>
+                            <div class="mb-3">
+                                <div class="kit-check-inline">
+                                    <asp:CheckBox ID="chkMasterActive" runat="server" Checked="true" />
+                                    <label for="<%= chkMasterActive.ClientID %>">Active (Show in Dropdowns)</label>
+                                </div>
+                            </div>
+                            <div class="d-flex">
+                                <asp:Button ID="btnSaveMaster" runat="server" Text="Save Entry" CssClass="btn btn-success font-weight-bold mr-2 flex-fill" OnClick="btnSaveMaster_Click" CausesValidation="false" />
+                                <asp:Button ID="btnCancelMasterEdit" runat="server" Text="Clear" CssClass="btn btn-outline-secondary" OnClick="btnCancelMasterEdit_Click" CausesValidation="false" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8 mb-4">
+                    <div class="card kit-card shadow-sm">
+                        <div class="card-header py-2 px-3 d-flex justify-content-between align-items-center">
+                            <span class="kit-section-title">
+                                <i class="fas fa-list mr-1"></i>
+                                <asp:Label ID="lblMasterListTitle" runat="server" Text="Receipt Types" />
+                            </span>
+                            <asp:Label ID="lblMasterCountPill" runat="server" CssClass="kit-count-pill" Text="0 entries" />
+                        </div>
+                        <div class="card-body p-0 table-responsive">
+                            <asp:GridView ID="gvMasterList" runat="server" AutoGenerateColumns="false" CssClass="table table-sm table-bordered table-hover kit-table mb-0" DataKeyNames="RecordID" OnRowCommand="gvMasterList_RowCommand">
+                                <Columns>
+                                    <asp:BoundField DataField="CodeVal" HeaderText="Code / Key" ItemStyle-CssClass="text-nowrap" />
+                                    <asp:BoundField DataField="NameVal" HeaderText="Display Label" ItemStyle-Font-Bold="true" />
+                                    <asp:BoundField DataField="ExtraVal" HeaderText="Default Condition" />
+                                    <asp:BoundField DataField="SortVal" HeaderText="Order" ItemStyle-CssClass="text-center" />
+                                    <asp:TemplateField HeaderText="Status" ItemStyle-CssClass="text-center">
+                                        <ItemTemplate>
+                                            <span class='<%# Convert.ToBoolean(Eval("IsActive")) ? "badge badge-success" : "badge badge-secondary" %>'>
+                                                <%# Convert.ToBoolean(Eval("IsActive")) ? "Active" : "Inactive" %>
+                                            </span>
+                                        </ItemTemplate>
+                                    </asp:TemplateField>
+                                    <asp:TemplateField HeaderText="Actions" ItemStyle-CssClass="text-center text-nowrap">
+                                        <ItemTemplate>
+                                            <asp:LinkButton ID="btnEditMaster" runat="server" CommandName="EditMaster" CommandArgument='<%# Eval("RecordID") %>' CssClass="btn btn-xs btn-sm btn-outline-primary mr-1" CausesValidation="false">
+                                                Edit
+                                            </asp:LinkButton>
+                                            <asp:LinkButton ID="btnToggleMaster" runat="server" CommandName="ToggleMaster" CommandArgument='<%# Eval("RecordID") %>' CssClass="btn btn-xs btn-sm btn-outline-warning mr-1" CausesValidation="false">
+                                                <%# Convert.ToBoolean(Eval("IsActive")) ? "Disable" : "Enable" %>
+                                            </asp:LinkButton>
+                                            <asp:LinkButton ID="btnDeleteMaster" runat="server" CommandName="DeleteMaster" CommandArgument='<%# Eval("RecordID") %>' CssClass="btn btn-xs btn-sm btn-outline-danger" CausesValidation="false" OnClientClick="return confirm('Delete this entry?');">
+                                                Delete
+                                            </asp:LinkButton>
+                                        </ItemTemplate>
+                                    </asp:TemplateField>
+                                </Columns>
+                                <EmptyDataTemplate>
+                                    <div class="p-4 text-center text-muted">No entries found.</div>
+                                </EmptyDataTemplate>
+                            </asp:GridView>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
     </div>
+
+    <script>
+        (function () {
+            var comboInput = document.getElementById('kitItemComboInput');
+            var menu = document.getElementById('kitItemComboMenu');
+            var ddl = document.getElementById('<%= ddlKitItem.ClientID %>');
+            if (!comboInput || !menu || !ddl) return;
+
+            var items = [];
+            for (var i = 0; i < ddl.options.length; i++) {
+                var val = ddl.options[i].value;
+                if (!val || val === '0') continue;
+                items.push({ value: val, text: ddl.options[i].text });
+            }
+
+            function syncInputFromDdl() {
+                comboInput.value = (ddl.value && ddl.value !== '0' && ddl.selectedIndex >= 0) ? ddl.options[ddl.selectedIndex].text : '';
+            }
+
+            function chooseItem(item) {
+                comboInput.value = item.text;
+                menu.style.display = 'none';
+                if (ddl.value !== item.value) {
+                    ddl.value = item.value;
+                    if (typeof ddl.onchange === 'function') ddl.onchange();
+                    else __doPostBack('<%= ddlKitItem.UniqueID %>', '');
+                }
+            }
+
+            function renderMenu(filterText) {
+                var term = (filterText || '').trim().toLowerCase();
+                menu.innerHTML = '';
+                var matches = items.filter(function (it) { return !term || it.text.toLowerCase().indexOf(term) !== -1; });
+                if (matches.length === 0) {
+                    menu.innerHTML = '<div class="kit-combo-option text-muted">No matching kit items</div>';
+                    menu.style.display = 'block';
+                    return;
+                }
+                matches.forEach(function (it) {
+                    var div = document.createElement('div');
+                    div.className = 'kit-combo-option' + (ddl.value === it.value ? ' active' : '');
+                    div.textContent = it.text;
+                    div.addEventListener('mousedown', function (e) { e.preventDefault(); chooseItem(it); });
+                    menu.appendChild(div);
+                });
+                menu.style.display = 'block';
+            }
+
+            comboInput.addEventListener('focus', function () { comboInput.select(); renderMenu(''); });
+            comboInput.addEventListener('input', function () { renderMenu(comboInput.value); });
+            comboInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    var term = (comboInput.value || '').trim().toLowerCase();
+                    var first = items.find(function (it) { return !term || it.text.toLowerCase().indexOf(term) !== -1; });
+                    if (first) chooseItem(first);
+                } else if (e.key === 'Escape') {
+                    menu.style.display = 'none';
+                    syncInputFromDdl();
+                }
+            });
+            comboInput.addEventListener('blur', function () {
+                setTimeout(function () { menu.style.display = 'none'; syncInputFromDdl(); }, 160);
+            });
+            syncInputFromDdl();
+        })();
+    </script>
 </asp:Content>

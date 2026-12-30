@@ -159,6 +159,10 @@
     <Content Include="js\session-details.js" />
     <Content Include="Bill_HrSearch.ashx" />
     <Compile Include="Bill_HrSearch.ashx.cs"><DependentUpon>Bill_HrSearch.ashx</DependentUpon></Compile>
+    <Content Include="Kit_HrSearch.ashx" />
+    <Compile Include="Kit_HrSearch.ashx.cs"><DependentUpon>Kit_HrSearch.ashx</DependentUpon></Compile>
+    <Content Include="Kit_PersonPhoto.ashx" />
+    <Compile Include="Kit_PersonPhoto.ashx.cs"><DependentUpon>Kit_PersonPhoto.ashx</DependentUpon></Compile>
     <Content Include="Bar_Item_Management.aspx" />
     <Content Include="Bar_POS_Sales.aspx" />
     <Content Include="Bar_Purchase_Management.aspx" />
@@ -180,6 +184,11 @@
     <Content Include="Individual_Kit_Details.aspx" />
     <Content Include="Individual_Portal_Quick_Access.aspx" />
     <Content Include="Kit_Management_Quick_Access.aspx" />
+    <Content Include="Kit_Issue.aspx" />
+    <Content Include="Kit_Adjust_Stock.aspx" />
+    <Content Include="Kit_Dashboard.aspx" />
+    <Content Include="Kit_Loss_Damage.aspx" />
+    <Content Include="Kit_Reports.aspx" />
     <Content Include="Kit_Oncharge.aspx" />
     <Content Include="Kit_Register.aspx" />
     <Content Include="Officers_Bar_Quick_Access.aspx" />
@@ -189,6 +198,15 @@
     <Content Include="CoastGuardGenerals_View.aspx" />
     <Content Include="DailySignals_Upload.aspx" />
     <Content Include="DailySignals_View.aspx" />
+    <Content Include="SLCGO_Upload.aspx" />
+    <Content Include="SLCGO_View.aspx" />
+    <Content Include="Memorandums_Upload.aspx" />
+    <Content Include="Memorandums_View.aspx" />
+    <Content Include="FormsAndDocuments_Upload.aspx" />
+    <Content Include="FormsAndDocuments_View.aspx" />
+    <Content Include="MinutesOfMeeting_Upload.aspx" />
+    <Content Include="MinutesOfMeeting_View.aspx" />
+    <Content Include="HolidayBungalow_Availability.aspx" />
     <Content Include="Manage_User_Access.aspx" />
     <Content Include="Bar_Settlement_Recovery.aspx" />
     <Content Include="Bar_Reports.aspx" />
@@ -2523,6 +2541,69 @@
     <Compile Include="DailySignals_Upload.aspx.designer.cs">
       <DependentUpon>DailySignals_Upload.aspx</DependentUpon>
     </Compile>
+    <Compile Include="SLCGO_Upload.aspx.cs">
+      <DependentUpon>SLCGO_Upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCGO_Upload.aspx.designer.cs">
+      <DependentUpon>SLCGO_Upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCGO_View.aspx.cs">
+      <DependentUpon>SLCGO_View.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCGO_View.aspx.designer.cs">
+      <DependentUpon>SLCGO_View.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Memorandums_Upload.aspx.cs">
+      <DependentUpon>Memorandums_Upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Memorandums_Upload.aspx.designer.cs">
+      <DependentUpon>Memorandums_Upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Memorandums_View.aspx.cs">
+      <DependentUpon>Memorandums_View.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Memorandums_View.aspx.designer.cs">
+      <DependentUpon>Memorandums_View.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="FormsAndDocuments_Upload.aspx.cs">
+      <DependentUpon>FormsAndDocuments_Upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="FormsAndDocuments_Upload.aspx.designer.cs">
+      <DependentUpon>FormsAndDocuments_Upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="FormsAndDocuments_View.aspx.cs">
+      <DependentUpon>FormsAndDocuments_View.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="FormsAndDocuments_View.aspx.designer.cs">
+      <DependentUpon>FormsAndDocuments_View.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MinutesOfMeeting_Upload.aspx.cs">
+      <DependentUpon>MinutesOfMeeting_Upload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MinutesOfMeeting_Upload.aspx.designer.cs">
+      <DependentUpon>MinutesOfMeeting_Upload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MinutesOfMeeting_View.aspx.cs">
+      <DependentUpon>MinutesOfMeeting_View.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MinutesOfMeeting_View.aspx.designer.cs">
+      <DependentUpon>MinutesOfMeeting_View.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="HolidayBungalow_Availability.aspx.cs">
+      <DependentUpon>HolidayBungalow_Availability.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HolidayBungalow_Availability.aspx.designer.cs">
+      <DependentUpon>HolidayBungalow_Availability.aspx</DependentUpon>
+    </Compile>
     <Compile Include="DailySignals_View.aspx.cs">
       <DependentUpon>DailySignals_View.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2543,6 +2624,41 @@
     </Compile>
     <Compile Include="Kit_Management_Quick_Access.aspx.designer.cs">
       <DependentUpon>Kit_Management_Quick_Access.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Kit_Issue.aspx.cs">
+      <DependentUpon>Kit_Issue.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Kit_Issue.aspx.designer.cs">
+      <DependentUpon>Kit_Issue.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Kit_Adjust_Stock.aspx.cs">
+      <DependentUpon>Kit_Adjust_Stock.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Kit_Adjust_Stock.aspx.designer.cs">
+      <DependentUpon>Kit_Adjust_Stock.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Kit_Dashboard.aspx.cs">
+      <DependentUpon>Kit_Dashboard.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Kit_Dashboard.aspx.designer.cs">
+      <DependentUpon>Kit_Dashboard.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Kit_Loss_Damage.aspx.cs">
+      <DependentUpon>Kit_Loss_Damage.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Kit_Loss_Damage.aspx.designer.cs">
+      <DependentUpon>Kit_Loss_Damage.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Kit_Reports.aspx.cs">
+      <DependentUpon>Kit_Reports.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Kit_Reports.aspx.designer.cs">
+      <DependentUpon>Kit_Reports.aspx</DependentUpon>
     </Compile>
     <Compile Include="Kit_Oncharge.aspx.cs">
       <DependentUpon>Kit_Oncharge.aspx</DependentUpon>

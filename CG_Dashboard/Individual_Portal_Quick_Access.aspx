@@ -31,6 +31,7 @@
         }
         .speed-icon-wardroom-recovery { background: linear-gradient(135deg, #135a7c, #1d7ca8); color: #ffffff !important; }
         .speed-icon-kit-details { background: linear-gradient(135deg, #0d6efd, #3b82f6); color: #ffffff !important; }
+        .speed-icon-bungalow { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff !important; }
     </style>
 </asp:Content>
 
@@ -90,6 +91,27 @@
                         <div>
                             <span class="btn btn-primary btn-block font-weight-bold w-100">
                                 <i class="fas fa-arrow-right mr-1"></i> Open Eligible/Issued Kit Details
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4">
+                <a href="HolidayBungalow_Availability.aspx?from=individual" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon speed-icon-bungalow">
+                                <i class="fas fa-umbrella-beach"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Holiday Bungalow Availability</h5>
+                                <p class="card-text text-muted small mb-0">View current month calendar, available dates, confirmed bookings &amp; pencil bookings for Neraly, Kethaki, and Oluvil.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Holiday Bungalow Availability
                             </span>
                         </div>
                     </div>

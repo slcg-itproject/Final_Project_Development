@@ -1,4 +1,4 @@
-<%@ Page Title="SLCG Generals / Signal / Memos" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="SLCG_Generals_Memos.aspx.cs" Inherits="CG_Dashboard.SLCG_Generals_Memos" %>
+﻿<%@ Page Title="SLCG Generals / Signal / Memos" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="SLCG_Generals_Memos.aspx.cs" Inherits="CG_Dashboard.SLCG_Generals_Memos" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -32,6 +32,11 @@
         }
         .speed-icon-signals { background: linear-gradient(135deg, #135a7c, #1d7ca8); color: #ffffff !important; }
         .speed-icon-generals { background: linear-gradient(135deg, #0d9488, #0f766e); color: #ffffff !important; }
+        .speed-icon-slcgo { background: linear-gradient(135deg, #b45309, #d97706); color: #ffffff !important; }
+        .speed-icon-memos { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff !important; }
+        .speed-icon-forms { background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff !important; }
+        .speed-icon-minutes { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #ffffff !important; }
+        .speed-icon-bungalow { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff !important; }
         .dev-notice-card {
             max-width: 680px;
             margin: 2rem auto;
@@ -116,6 +121,111 @@
                     </a>
                 </div>
 
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <a id="lnkSLCGO" runat="server" href="SLCGO_View.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-slcgo">
+                                    <i class="fas fa-book-open"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">SLCGO</h5>
+                                    <p class="card-text text-muted small mb-0">View Sri Lanka Coast Guard Orders (SLCGO) and official orders.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open SLCGO
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <a id="lnkMemorandums" runat="server" href="Memorandums_View.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-memos">
+                                    <i class="fas fa-envelope-open-text"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Memorandums / Letters &amp; Standing Orders</h5>
+                                    <p class="card-text text-muted small mb-0">View official Memorandums, Standing Orders, and internal notices.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Memorandums / Letters &amp; Standing Orders
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <a id="lnkFormsAndDocuments" runat="server" href="FormsAndDocuments_View.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-forms">
+                                    <i class="fas fa-folder-open"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Forms and Other Documents</h5>
+                                    <p class="card-text text-muted small mb-0">View official forms, templates, and other Coast Guard documents.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Forms and Other Documents
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <a id="lnkMinutesOfMeeting" runat="server" href="MinutesOfMeeting_View.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-minutes">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Minutes of the Meeting</h5>
+                                    <p class="card-text text-muted small mb-0">View official Minutes of the Meeting and conference records.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Minutes of the Meeting
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <a id="lnkHolidayBungalow" runat="server" href="HolidayBungalow_Availability.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-bungalow">
+                                    <i class="fas fa-umbrella-beach"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Holiday Bungalow Availability</h5>
+                                    <p class="card-text text-muted small mb-0">View current month calendar, available dates, confirmed bookings &amp; pencil bookings.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Holiday Bungalow Availability
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
                 <asp:Panel ID="pnlAdminCard" runat="server" Visible="false" CssClass="col-md-6 col-lg-4 mb-4">
                     <asp:LinkButton ID="btnAdmin" runat="server" CssClass="card speed-access-card shadow-sm h-100 text-decoration-none text-dark" OnClick="btnAdmin_Click">
                         <div class="card-body d-flex flex-column justify-content-between p-4">
@@ -182,6 +292,111 @@
                             <div>
                                 <span class="btn btn-primary btn-block font-weight-bold w-100">
                                     <i class="fas fa-arrow-right mr-1"></i> Open Daily Signals
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAdminSlcgoCard" runat="server" CssClass="col-md-6 col-lg-4 mb-4">
+                    <a href="SLCGO_Upload.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-slcgo">
+                                    <i class="fas fa-book-open"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">SLCGO</h5>
+                                    <p class="card-text text-muted small mb-0">Upload, manage, and publish Sri Lanka Coast Guard Orders (SLCGO).</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open SLCGO
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAdminMemorandumsCard" runat="server" CssClass="col-md-6 col-lg-4 mb-4">
+                    <a href="Memorandums_Upload.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-memos">
+                                    <i class="fas fa-envelope-open-text"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Memorandums / Letters &amp; Standing Orders</h5>
+                                    <p class="card-text text-muted small mb-0">Upload, manage, and publish official Memorandums and Standing Orders.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Memorandums / Letters &amp; Standing Orders
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAdminFormsAndDocumentsCard" runat="server" CssClass="col-md-6 col-lg-4 mb-4">
+                    <a href="FormsAndDocuments_Upload.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-forms">
+                                    <i class="fas fa-folder-open"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Forms and Other Documents</h5>
+                                    <p class="card-text text-muted small mb-0">Upload, manage, and publish official forms, templates, and other documents.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Forms and Other Documents
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAdminMinutesOfMeetingCard" runat="server" CssClass="col-md-6 col-lg-4 mb-4">
+                    <a href="MinutesOfMeeting_Upload.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-minutes">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Minutes of the Meeting</h5>
+                                    <p class="card-text text-muted small mb-0">Upload, manage, and publish official Minutes of the Meeting.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Open Minutes of the Meeting
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAdminBungalowCard" runat="server" CssClass="col-md-6 col-lg-4 mb-4">
+                    <a href="HolidayBungalow_Availability.aspx" target="_blank" rel="noopener noreferrer" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div class="speed-access-header">
+                                <span class="speed-access-icon speed-icon-bungalow">
+                                    <i class="fas fa-umbrella-beach"></i>
+                                </span>
+                                <div>
+                                    <h5 class="card-title font-weight-bold mb-1">Holiday Bungalow Availability</h5>
+                                    <p class="card-text text-muted small mb-0">Mark Confirmed &amp; Pencil bookings and manage Holiday Bungalow calendar.</p>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="btn btn-primary btn-block font-weight-bold w-100">
+                                    <i class="fas fa-arrow-right mr-1"></i> Manage Bungalow Bookings
                                 </span>
                             </div>
                         </div>

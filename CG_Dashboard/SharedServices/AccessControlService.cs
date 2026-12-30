@@ -40,6 +40,11 @@ namespace CG_Dashboard
             { "/SLCG_Generals_Memos.aspx", new Grant(true, false) },
             { "/CoastGuardGenerals_View.aspx", new Grant(true, false) },
             { "/DailySignals_View.aspx", new Grant(true, false) },
+            { "/SLCGO_View.aspx", new Grant(true, false) },
+            { "/Memorandums_View.aspx", new Grant(true, false) },
+            { "/FormsAndDocuments_View.aspx", new Grant(true, false) },
+            { "/MinutesOfMeeting_View.aspx", new Grant(true, false) },
+            { "/HolidayBungalow_Availability.aspx", new Grant(true, false) },
             { "/UserLogin.aspx", new Grant(true, true) },
             { "/UserSignup.aspx", new Grant(true, true) },
             { "/AccessDenied.aspx", new Grant(true, false) }
@@ -62,7 +67,7 @@ namespace CG_Dashboard
         {
             lock (GlobalDefaultsLock)
             {
-                if (globalDefaultsCache != null && (DateTime.UtcNow - globalDefaultsLoadedUtc).TotalSeconds < 30)
+                if (globalDefaultsCache != null && (DateTime.UtcNow - globalDefaultsLoadedUtc).TotalSeconds < 120)
                     return globalDefaultsCache;
 
                 var map = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -172,7 +177,7 @@ namespace CG_Dashboard
                 return requestSnapshot;
             var cached = context.Session["SLCG_RbacSnapshot"] as Snapshot;
             if (cached != null && string.Equals(cached.Nic, nic, StringComparison.OrdinalIgnoreCase) &&
-                DateTime.UtcNow - cached.LoadedUtc < TimeSpan.FromSeconds(30))
+                DateTime.UtcNow - cached.LoadedUtc < TimeSpan.FromSeconds(120))
             {
                 context.Items["SLCG_RbacSnapshot"] = cached;
                 return cached;
@@ -433,6 +438,11 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                         return true;
                     return HasAccess("/Kit_Register.aspx") ||
                            HasAccess("/Kit_Oncharge.aspx") ||
+                           HasAccess("/Kit_Issue.aspx") ||
+                           HasAccess("/Kit_Loss_Damage.aspx") ||
+                           HasAccess("/Kit_Dashboard.aspx") ||
+                           HasAccess("/Kit_Reports.aspx") ||
+                           HasAccess("/Kit_Adjust_Stock.aspx") ||
                            BaselineFor(key).Access;
                 }
                 if (key.Equals("/Bar_Settlement_Recovery.aspx?bar=Officers", StringComparison.OrdinalIgnoreCase) &&

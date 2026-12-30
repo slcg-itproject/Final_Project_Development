@@ -80,6 +80,11 @@ namespace CG_Dashboard
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitQuickAccess;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitRegister;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitOncharge;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitIssue;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitLossDamage;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitDashboard;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitReports;
+        protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkKitAdjustStock;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl itMainMenu;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkMemberManagement;
         protected global::System.Web.UI.HtmlControls.HtmlAnchor lnkManageUserRoles;

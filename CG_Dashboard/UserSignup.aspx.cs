@@ -543,10 +543,29 @@ namespace CG_Dashboard
                 using (SqlConnection con = new SqlConnection(hrmsConn))
                 {
                     con.Open();
+                    string rawNic = TextBox5.Text.Trim().Replace(" ", "");
+                    string altNicV = null;
+                    string altNicX = null;
+                    string altNic12 = null;
+
+                    if (rawNic.Length == 12 && rawNic.StartsWith("19", StringComparison.Ordinal) && rawNic[7] == '0')
+                    {
+                        string core = rawNic.Substring(2, 5) + rawNic.Substring(8, 4);
+                        altNicV = core + "V";
+                        altNicX = core + "X";
+                    }
+                    else if (rawNic.Length == 10 && (rawNic.EndsWith("V", StringComparison.OrdinalIgnoreCase) || rawNic.EndsWith("X", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        altNic12 = "19" + rawNic.Substring(0, 5) + "0" + rawNic.Substring(5, 4);
+                    }
+
                     SqlCommand cmd = new SqlCommand(
-                        "SELECT TOP 1 * FROM SLCG_Person WHERE NATIONAL_ID = @nic", con);
+                        "SELECT TOP 1 * FROM SLCG_Person WHERE LTRIM(RTRIM(NATIONAL_ID)) IN (@nic, ISNULL(@altV, @nic), ISNULL(@altX, @nic), ISNULL(@alt12, @nic))", con);
                     cmd.CommandTimeout = 5;
-                    cmd.Parameters.AddWithValue("@nic", TextBox5.Text.Trim());
+                    cmd.Parameters.AddWithValue("@nic", rawNic);
+                    cmd.Parameters.AddWithValue("@altV", (object)altNicV ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@altX", (object)altNicX ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@alt12", (object)altNic12 ?? DBNull.Value);
                     SqlDataReader dr = cmd.ExecuteReader();
 
                     if (dr.Read())

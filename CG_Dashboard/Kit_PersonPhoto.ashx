@@ -1,0 +1,1 @@
+<%@ WebHandler Language="C#" CodeBehind="Kit_PersonPhoto.ashx.cs" Class="CG_Dashboard.KitPersonPhoto" %>

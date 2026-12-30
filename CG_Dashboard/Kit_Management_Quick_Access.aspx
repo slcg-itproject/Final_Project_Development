@@ -31,6 +31,11 @@
         }
         .speed-icon-kit-register { background: linear-gradient(135deg, #135a7c, #1d7ca8); color: #ffffff !important; }
         .speed-icon-kit-oncharge { background: linear-gradient(135deg, #0d9488, #14b8a6); color: #ffffff !important; }
+        .speed-icon-kit-issue { background: linear-gradient(135deg, #d97706, #f59e0b); color: #ffffff !important; }
+        .speed-icon-kit-loss { background: linear-gradient(135deg, #b91c1c, #dc2626); color: #ffffff !important; }
+        .speed-icon-kit-dashboard { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #ffffff !important; }
+        .speed-icon-kit-reports { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff !important; }
+        .speed-icon-kit-adjust { background: linear-gradient(135deg, #7c3aed, #8b5cf6); color: #ffffff !important; }
     </style>
 </asp:Content>
 
@@ -94,6 +99,111 @@
                         <div>
                             <span class="btn btn-block text-white font-weight-bold w-100" style="background-color: #0d9488; border-color: #0d9488;">
                                 <i class="fas fa-arrow-right mr-1"></i> Open Oncharge Item
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlIssueKitItems" runat="server" Visible="false" CssClass="col-md-6 col-lg-4 mb-4">
+                <a href="Kit_Issue.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon speed-icon-kit-issue">
+                                <i class="fas fa-user-check"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Issue Kit Items</h5>
+                                <p class="card-text text-muted small mb-0">Search personnel from HRMS, verify details &amp; photo, and issue uniform &amp; kit items from store stock.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-block text-white font-weight-bold w-100" style="background-color: #d97706; border-color: #d97706;">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Issue Kit Items
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlLossDamage" runat="server" Visible="false" CssClass="col-md-6 col-lg-4 mb-4">
+                <a href="Kit_Loss_Damage.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon speed-icon-kit-loss">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Loss &amp; Damage</h5>
+                                <p class="card-text text-muted small mb-0">Record store or personnel kit losses, damages, Board of Survey write-offs &amp; recovery status.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-block text-white font-weight-bold w-100" style="background-color: #dc2626; border-color: #dc2626;">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Loss &amp; Damage
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlKitDashboard" runat="server" Visible="false" CssClass="col-md-6 col-lg-4 mb-4">
+                <a href="Kit_Dashboard.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon speed-icon-kit-dashboard">
+                                <i class="fas fa-chart-pie"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Kit Dashboard</h5>
+                                <p class="card-text text-muted small mb-0">Decision support overview: real-time stock health, reorder alerts, daily movement &amp; pending surveys.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-block text-white font-weight-bold w-100" style="background-color: #2563eb; border-color: #2563eb;">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Kit Dashboard
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlKitReports" runat="server" Visible="false" CssClass="col-md-6 col-lg-4 mb-4">
+                <a href="Kit_Reports.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon speed-icon-kit-reports">
+                                <i class="fas fa-file-alt"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Kit Reports</h5>
+                                <p class="card-text text-muted small mb-0">Daily transaction reports (Oncharge, Issue, Loss &amp; Damage) and real-time searchable stock report.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-block text-white font-weight-bold w-100" style="background-color: #4f46e5; border-color: #4f46e5;">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Kit Reports
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlAdjustStock" runat="server" Visible="false" CssClass="col-md-6 col-lg-4 mb-4">
+                <a href="Kit_Adjust_Stock.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon speed-icon-kit-adjust">
+                                <i class="fas fa-sliders-h"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Adjust Quantity</h5>
+                                <p class="card-text text-muted small mb-0">Admin facility to add or deduct stock quantities (+ / -) with mandatory adjustment reason.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-block text-white font-weight-bold w-100" style="background-color: #7c3aed; border-color: #7c3aed;">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Adjust Quantity
                             </span>
                         </div>
                     </div>

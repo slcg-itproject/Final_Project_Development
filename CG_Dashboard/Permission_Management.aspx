@@ -129,6 +129,15 @@
                                     </div>
                                 </label>
                             </div>
+                            <div class="col-md-6 col-lg-3 mb-2">
+                                <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
+                                    <asp:CheckBox ID="chkModDefaultUser" runat="server" Checked="true" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
+                                    <div>
+                                        <div class="font-weight-bold text-dark"><i class="fas fa-user-check text-success mr-1"></i> Default User Modules</div>
+                                        <small class="text-muted">Individual Portal, Holiday Bungalow, Signals/Memos View &amp; Navy Portals</small>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -138,6 +147,17 @@
 
                     <asp:Panel ID="pnlRoleConfigSection" runat="server" Visible="false" class="mb-3">
                         <label class="font-weight-bold small text-uppercase text-muted d-block mb-2">2. Configure Role &amp; Access for Selected System(s)</label>
+
+                        <asp:Panel ID="pnlConfigDefaultUser" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="fas fa-user-check text-success mr-2"></i>
+                                <strong class="text-dark">Default User Modules</strong>
+                            </div>
+                            <small class="text-muted d-block">
+                                Grants standard user access to <strong>Individual Portal</strong> (Wardroom Bar Recovery, Eligible/Issued Kit Details, Holiday Bungalow Availability),
+                                <strong>SLCG Generals / Signal / Memos</strong> (View only), and <strong>External Navy Portals</strong>.
+                            </small>
+                        </asp:Panel>
 
                         <asp:Panel ID="pnlConfigBar" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
                             <div class="d-flex align-items-center mb-2">

@@ -80,6 +80,12 @@ namespace CG_Dashboard
                 new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Kit Speed Access Hub", PageUrl = "/Kit_Management_Quick_Access.aspx", IsAdminFunction = false },
                 new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Register Kit Item", PageUrl = "/Kit_Register.aspx", IsAdminFunction = false },
                 new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Oncharge Item", PageUrl = "/Kit_Oncharge.aspx", IsAdminFunction = false },
+                new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Issue Kit Items", PageUrl = "/Kit_Issue.aspx", IsAdminFunction = false },
+                new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Loss & Damage", PageUrl = "/Kit_Loss_Damage.aspx", IsAdminFunction = false },
+                new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Kit Dashboard", PageUrl = "/Kit_Dashboard.aspx", IsAdminFunction = false },
+                new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Kit Reports", PageUrl = "/Kit_Reports.aspx", IsAdminFunction = false },
+                new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Adjust Quantity", PageUrl = "/Kit_Adjust_Stock.aspx", IsAdminFunction = true },
+                new SystemOptionItem { SystemName = "Kit Management System", OptionName = "Void Kit Transactions", PageUrl = "/Kit_Void_Transaction", IsAdminFunction = true },
 
                 // SLCG Generals / Signal / Memos
                 new SystemOptionItem { SystemName = "SLCG Generals / Signal / Memos", OptionName = "SLCG Generals / Signal / Memos Hub", PageUrl = "/SLCG_Generals_Memos.aspx", IsAdminFunction = false },

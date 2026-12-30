@@ -95,7 +95,7 @@ namespace CG_Dashboard
                     else
                     {
                         ShowUserLoggedInNavbar();
-                        ShowUserSidebarMenu();
+                        FilterSidebarLinks();
                     }
                 }
                 else
@@ -113,8 +113,6 @@ namespace CG_Dashboard
                 System.Diagnostics.Debug.WriteLine("Error in Page_Load: " + ex.Message);
             }
 
-            try { FilterSidebarLinks(); } catch { }
-
             try
             {
                 var path = Request.RawUrl;
@@ -125,7 +123,8 @@ namespace CG_Dashboard
                     {
                         if (!PermissionManager.CanAccessUrlForCurrentUser(path))
                         {
-                            Response.Redirect("~/AccessDenied.aspx");
+                            Response.Redirect("~/AccessDenied.aspx", false);
+                            Context.ApplicationInstance.CompleteRequest();
                             return;
                         }
                     }
@@ -201,7 +200,7 @@ namespace CG_Dashboard
                     lnkOfficersPurchases, lnkOfficersSettlement, lnkOfficersReports,
                     lnkBillQuickAccess, lnkBillRegister, lnkBillPayment, lnkBillApproval,
                     lnkBillDashboard, lnkBillReports, lnkBillSearch, lnkBillOfficerSetup, lnkBillManageLocation,
-                    lnkKitQuickAccess, lnkKitRegister, lnkKitOncharge,
+                    lnkKitQuickAccess, lnkKitRegister, lnkKitOncharge, lnkKitIssue, lnkKitLossDamage, lnkKitDashboard, lnkKitReports, lnkKitAdjustStock,
                     lnkMemberManagement, lnkManageUserRoles, lnkManageUserAccess, lnkAssignSpeedButtons, lnkPasswordManagement, lnkUserActivityLog
                 };
 
@@ -237,7 +236,12 @@ namespace CG_Dashboard
                 {
                     bool kitVisible = (lnkKitQuickAccess != null && lnkKitQuickAccess.Visible) ||
                                       (lnkKitRegister != null && lnkKitRegister.Visible) ||
-                                      (lnkKitOncharge != null && lnkKitOncharge.Visible);
+                                      (lnkKitOncharge != null && lnkKitOncharge.Visible) ||
+                                      (lnkKitIssue != null && lnkKitIssue.Visible) ||
+                                      (lnkKitLossDamage != null && lnkKitLossDamage.Visible) ||
+                                      (lnkKitDashboard != null && lnkKitDashboard.Visible) ||
+                                      (lnkKitReports != null && lnkKitReports.Visible) ||
+                                      (lnkKitAdjustStock != null && lnkKitAdjustStock.Visible);
                     if (kitManagementMainMenu != null) kitManagementMainMenu.Visible = kitVisible;
                 }
                 catch { }
@@ -422,7 +426,12 @@ namespace CG_Dashboard
                 kitManagementMainMenu.Visible =
                     CanAccessUrlForCurrentUserLocal("Kit_Management_Quick_Access.aspx") ||
                     CanAccessUrlForCurrentUserLocal("Kit_Register.aspx") ||
-                    CanAccessUrlForCurrentUserLocal("Kit_Oncharge.aspx");
+                    CanAccessUrlForCurrentUserLocal("Kit_Oncharge.aspx") ||
+                    CanAccessUrlForCurrentUserLocal("Kit_Issue.aspx") ||
+                    CanAccessUrlForCurrentUserLocal("Kit_Loss_Damage.aspx") ||
+                    CanAccessUrlForCurrentUserLocal("Kit_Dashboard.aspx") ||
+                    CanAccessUrlForCurrentUserLocal("Kit_Reports.aspx") ||
+                    CanAccessUrlForCurrentUserLocal("Kit_Adjust_Stock.aspx");
             }
             catch
             {

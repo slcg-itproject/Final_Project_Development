@@ -110,6 +110,52 @@ BEGIN
     );
 END;
 
+IF OBJECT_ID('dbo.Kit_Receipt_Types', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Receipt_Types (
+        ReceiptTypeID INT IDENTITY(1,1) PRIMARY KEY,
+        TypeCode NVARCHAR(40) NOT NULL CONSTRAINT UQ_Kit_ReceiptTypes_Code UNIQUE,
+        TypeName NVARCHAR(150) NOT NULL CONSTRAINT UQ_Kit_ReceiptTypes_Name UNIQUE,
+        DefaultConditionCode NVARCHAR(30) NULL,
+        SortOrder INT NOT NULL CONSTRAINT DF_Kit_ReceiptTypes_Sort DEFAULT (10),
+        IsActive BIT NOT NULL CONSTRAINT DF_Kit_ReceiptTypes_Active DEFAULT (1),
+        CreatedBy NVARCHAR(100) NULL,
+        CreatedDate DATETIME NOT NULL CONSTRAINT DF_Kit_ReceiptTypes_Created DEFAULT (GETDATE()),
+        ModifiedBy NVARCHAR(100) NULL,
+        ModifiedDate DATETIME NULL
+    );
+END;
+
+IF OBJECT_ID('dbo.Kit_Stock_Conditions', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Stock_Conditions (
+        ConditionID INT IDENTITY(1,1) PRIMARY KEY,
+        ConditionCode NVARCHAR(30) NOT NULL CONSTRAINT UQ_Kit_StockCond_Code UNIQUE,
+        ConditionName NVARCHAR(150) NOT NULL CONSTRAINT UQ_Kit_StockCond_Name UNIQUE,
+        SortOrder INT NOT NULL CONSTRAINT DF_Kit_StockCond_Sort DEFAULT (10),
+        IsActive BIT NOT NULL CONSTRAINT DF_Kit_StockCond_Active DEFAULT (1),
+        CreatedBy NVARCHAR(100) NULL,
+        CreatedDate DATETIME NOT NULL CONSTRAINT DF_Kit_StockCond_Created DEFAULT (GETDATE()),
+        ModifiedBy NVARCHAR(100) NULL,
+        ModifiedDate DATETIME NULL
+    );
+END;
+
+IF OBJECT_ID('dbo.Kit_Return_Units', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Return_Units (
+        ReturnUnitID INT IDENTITY(1,1) PRIMARY KEY,
+        UnitCode NVARCHAR(50) NOT NULL CONSTRAINT UQ_Kit_ReturnUnits_Code UNIQUE,
+        UnitName NVARCHAR(150) NOT NULL CONSTRAINT UQ_Kit_ReturnUnits_Name UNIQUE,
+        SortOrder INT NOT NULL CONSTRAINT DF_Kit_ReturnUnits_Sort DEFAULT (10),
+        IsActive BIT NOT NULL CONSTRAINT DF_Kit_ReturnUnits_Active DEFAULT (1),
+        CreatedBy NVARCHAR(100) NULL,
+        CreatedDate DATETIME NOT NULL CONSTRAINT DF_Kit_ReturnUnits_Created DEFAULT (GETDATE()),
+        ModifiedBy NVARCHAR(100) NULL,
+        ModifiedDate DATETIME NULL
+    );
+END;
+
 IF OBJECT_ID('dbo.Kit_Items', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Kit_Items (
@@ -207,6 +253,129 @@ BEGIN
     );
 END;
 
+IF OBJECT_ID('dbo.Kit_Issue_Headers', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Issue_Headers (
+        IssueID INT IDENTITY(1,1) PRIMARY KEY,
+        EntryToken UNIQUEIDENTIFIER NULL,
+        IssueVoucherNo NVARCHAR(60) NOT NULL CONSTRAINT UQ_Kit_Issue_Voucher UNIQUE,
+        IssueDate DATE NOT NULL,
+        IssueType NVARCHAR(50) NOT NULL,
+        StoreLocation NVARCHAR(150) NOT NULL,
+        RecipientNIC NVARCHAR(30) NULL,
+        RecipientOfficialNo NVARCHAR(50) NULL,
+        RecipientSlcgNo NVARCHAR(50) NULL,
+        RecipientRankRate NVARCHAR(80) NULL,
+        RecipientName NVARCHAR(200) NOT NULL,
+        RecipientBase NVARCHAR(150) NULL,
+        RecipientStation NVARCHAR(150) NULL,
+        RecipientBranch NVARCHAR(100) NULL,
+        AuthorityRef NVARCHAR(150) NULL,
+        Remarks NVARCHAR(500) NULL,
+        TotalLines INT NOT NULL CONSTRAINT DF_Kit_Issue_Lines DEFAULT (0),
+        TotalQuantity DECIMAL(18,2) NOT NULL CONSTRAINT DF_Kit_Issue_Qty DEFAULT (0),
+        Status NVARCHAR(30) NOT NULL CONSTRAINT DF_Kit_Issue_Status DEFAULT (N'Posted'),
+        CreatedBy NVARCHAR(100) NULL,
+        CreatedDate DATETIME NOT NULL CONSTRAINT DF_Kit_Issue_Created DEFAULT (GETDATE())
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Issue_Headers') AND name = N'UX_Kit_Issue_EntryToken')
+    EXEC(N'CREATE UNIQUE INDEX UX_Kit_Issue_EntryToken ON dbo.Kit_Issue_Headers(EntryToken) WHERE EntryToken IS NOT NULL');
+
+IF OBJECT_ID('dbo.Kit_Issue_Items', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Issue_Items (
+        IssueItemID INT IDENTITY(1,1) PRIMARY KEY,
+        IssueID INT NOT NULL CONSTRAINT FK_Kit_IssueItems_Hdr FOREIGN KEY REFERENCES dbo.Kit_Issue_Headers(IssueID) ON DELETE CASCADE,
+        KitItemID INT NOT NULL CONSTRAINT FK_Kit_IssueItems_Item FOREIGN KEY REFERENCES dbo.Kit_Items(KitItemID),
+        ItemSize NVARCHAR(50) NOT NULL CONSTRAINT DF_Kit_IssueItem_Size DEFAULT (N'Standard'),
+        StockCondition NVARCHAR(30) NOT NULL CONSTRAINT DF_Kit_IssueItem_Cond DEFAULT (N'New'),
+        Quantity DECIMAL(18,2) NOT NULL,
+        LineRemarks NVARCHAR(300) NULL
+    );
+END;
+
+IF OBJECT_ID('dbo.Kit_Loss_Damage_Headers', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Loss_Damage_Headers (
+        LossDamageID INT IDENTITY(1,1) PRIMARY KEY,
+        EntryToken UNIQUEIDENTIFIER NULL,
+        ReportNo NVARCHAR(60) NOT NULL CONSTRAINT UQ_Kit_LossDamage_ReportNo UNIQUE,
+        IncidentDate DATE NOT NULL,
+        ReportScope NVARCHAR(40) NOT NULL,
+        IncidentType NVARCHAR(60) NOT NULL,
+        RecoveryAction NVARCHAR(80) NOT NULL,
+        StoreLocation NVARCHAR(150) NOT NULL,
+        PersonnelNIC NVARCHAR(30) NULL,
+        PersonnelOfficialNo NVARCHAR(50) NULL,
+        PersonnelRankRate NVARCHAR(80) NULL,
+        PersonnelName NVARCHAR(200) NULL,
+        PersonnelBase NVARCHAR(150) NULL,
+        AuthorityRef NVARCHAR(150) NULL,
+        Remarks NVARCHAR(500) NULL,
+        TotalLines INT NOT NULL CONSTRAINT DF_Kit_LossDamage_Lines DEFAULT (0),
+        TotalQuantity DECIMAL(18,2) NOT NULL CONSTRAINT DF_Kit_LossDamage_Qty DEFAULT (0),
+        Status NVARCHAR(40) NOT NULL CONSTRAINT DF_Kit_LossDamage_Status DEFAULT (N'Pending Survey'),
+        CreatedBy NVARCHAR(100) NULL,
+        CreatedDate DATETIME NOT NULL CONSTRAINT DF_Kit_LossDamage_Created DEFAULT (GETDATE()),
+        ModifiedBy NVARCHAR(100) NULL,
+        ModifiedDate DATETIME NULL
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Loss_Damage_Headers') AND name = N'UX_Kit_LossDamage_EntryToken')
+    EXEC(N'CREATE UNIQUE INDEX UX_Kit_LossDamage_EntryToken ON dbo.Kit_Loss_Damage_Headers(EntryToken) WHERE EntryToken IS NOT NULL');
+
+IF OBJECT_ID('dbo.Kit_Loss_Damage_Items', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Loss_Damage_Items (
+        LossDamageItemID INT IDENTITY(1,1) PRIMARY KEY,
+        LossDamageID INT NOT NULL CONSTRAINT FK_Kit_LossDamageItems_Hdr FOREIGN KEY REFERENCES dbo.Kit_Loss_Damage_Headers(LossDamageID) ON DELETE CASCADE,
+        KitItemID INT NOT NULL CONSTRAINT FK_Kit_LossDamageItems_Item FOREIGN KEY REFERENCES dbo.Kit_Items(KitItemID),
+        ItemSize NVARCHAR(50) NOT NULL CONSTRAINT DF_Kit_LossDamageItem_Size DEFAULT (N'Standard'),
+        StockCondition NVARCHAR(30) NOT NULL CONSTRAINT DF_Kit_LossDamageItem_Cond DEFAULT (N'New'),
+        Quantity DECIMAL(18,2) NOT NULL,
+        DeductFromStore BIT NOT NULL CONSTRAINT DF_Kit_LossDamageItem_Deduct DEFAULT (1),
+        LineRemarks NVARCHAR(300) NULL
+    );
+END;
+
+IF COL_LENGTH('dbo.Kit_Oncharge_Headers', 'VoidedBy') IS NULL
+    ALTER TABLE dbo.Kit_Oncharge_Headers ADD VoidedBy NVARCHAR(100) NULL, VoidedDate DATETIME NULL, VoidReason NVARCHAR(300) NULL;
+IF COL_LENGTH('dbo.Kit_Issue_Headers', 'VoidedBy') IS NULL
+    ALTER TABLE dbo.Kit_Issue_Headers ADD VoidedBy NVARCHAR(100) NULL, VoidedDate DATETIME NULL, VoidReason NVARCHAR(300) NULL;
+IF COL_LENGTH('dbo.Kit_Loss_Damage_Headers', 'VoidedBy') IS NULL
+    ALTER TABLE dbo.Kit_Loss_Damage_Headers ADD VoidedBy NVARCHAR(100) NULL, VoidedDate DATETIME NULL, VoidReason NVARCHAR(300) NULL;
+
+IF OBJECT_ID('dbo.Kit_Stock_Adjustments', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Kit_Stock_Adjustments (
+        AdjustmentID INT IDENTITY(1,1) PRIMARY KEY,
+        EntryToken UNIQUEIDENTIFIER NULL,
+        AdjustmentNo NVARCHAR(60) NOT NULL CONSTRAINT UQ_Kit_Adjust_No UNIQUE,
+        AdjustmentDate DATE NOT NULL,
+        StoreLocation NVARCHAR(150) NOT NULL,
+        KitItemID INT NOT NULL CONSTRAINT FK_Kit_Adjust_Item FOREIGN KEY REFERENCES dbo.Kit_Items(KitItemID),
+        ItemSize NVARCHAR(50) NOT NULL CONSTRAINT DF_Kit_Adjust_Size DEFAULT (N'Standard'),
+        StockCondition NVARCHAR(30) NOT NULL CONSTRAINT DF_Kit_Adjust_Cond DEFAULT (N'New'),
+        AdjustmentDirection NVARCHAR(5) NOT NULL,
+        Quantity DECIMAL(18,2) NOT NULL,
+        BalanceBefore DECIMAL(18,2) NOT NULL,
+        BalanceAfter DECIMAL(18,2) NOT NULL,
+        Reason NVARCHAR(400) NOT NULL,
+        Status NVARCHAR(30) NOT NULL CONSTRAINT DF_Kit_Adjust_Status DEFAULT (N'Posted'),
+        CreatedBy NVARCHAR(100) NULL,
+        CreatedDate DATETIME NOT NULL CONSTRAINT DF_Kit_Adjust_Created DEFAULT (GETDATE()),
+        VoidedBy NVARCHAR(100) NULL,
+        VoidedDate DATETIME NULL,
+        VoidReason NVARCHAR(300) NULL
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Stock_Adjustments') AND name = N'UX_Kit_Adjust_EntryToken')
+    EXEC(N'CREATE UNIQUE INDEX UX_Kit_Adjust_EntryToken ON dbo.Kit_Stock_Adjustments(EntryToken) WHERE EntryToken IS NOT NULL');
+
 IF OBJECT_ID('dbo.Kit_Stock_Ledger', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Kit_Stock_Ledger (
@@ -231,6 +400,18 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_O
     CREATE INDEX IX_Kit_Oncharge_Headers_Date ON dbo.Kit_Oncharge_Headers(OnchargeDate DESC, OnchargeID DESC);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Oncharge_Items') AND name = N'IX_Kit_Oncharge_Items_Hdr')
     CREATE INDEX IX_Kit_Oncharge_Items_Hdr ON dbo.Kit_Oncharge_Items(OnchargeID);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Issue_Headers') AND name = N'IX_Kit_Issue_Headers_Date')
+    CREATE INDEX IX_Kit_Issue_Headers_Date ON dbo.Kit_Issue_Headers(IssueDate DESC, IssueID DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Issue_Headers') AND name = N'IX_Kit_Issue_Headers_Recipient')
+    CREATE INDEX IX_Kit_Issue_Headers_Recipient ON dbo.Kit_Issue_Headers(RecipientNIC, RecipientOfficialNo);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Issue_Items') AND name = N'IX_Kit_Issue_Items_Hdr')
+    CREATE INDEX IX_Kit_Issue_Items_Hdr ON dbo.Kit_Issue_Items(IssueID);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Loss_Damage_Headers') AND name = N'IX_Kit_LossDamage_Headers_Date')
+    CREATE INDEX IX_Kit_LossDamage_Headers_Date ON dbo.Kit_Loss_Damage_Headers(IncidentDate DESC, LossDamageID DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Loss_Damage_Items') AND name = N'IX_Kit_LossDamage_Items_Hdr')
+    CREATE INDEX IX_Kit_LossDamage_Items_Hdr ON dbo.Kit_Loss_Damage_Items(LossDamageID);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Stock_Adjustments') AND name = N'IX_Kit_Stock_Adjustments_Date')
+    CREATE INDEX IX_Kit_Stock_Adjustments_Date ON dbo.Kit_Stock_Adjustments(AdjustmentDate DESC, AdjustmentID DESC);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Kit_Stock_Ledger') AND name = N'IX_Kit_Stock_Ledger_Item')
     CREATE INDEX IX_Kit_Stock_Ledger_Item ON dbo.Kit_Stock_Ledger(KitItemID, CreatedDate DESC);
 
@@ -459,11 +640,41 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Rank_Notes WHERE NoteText = N'Without Strap
 IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Rank_Notes WHERE NoteText = N'Provost Branch Sailors')
     INSERT INTO dbo.Kit_Rank_Notes (NoteText, Description, SortOrder, CreatedBy) VALUES (N'Provost Branch Sailors', N'Eligible for Kit Voucher stitching (Para 18b)', 10, N'system');
 
+-- Seed Oncharge Receipt Types
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Receipt_Types WHERE TypeCode = N'Procurement')
+    INSERT INTO dbo.Kit_Receipt_Types (TypeCode, TypeName, DefaultConditionCode, SortOrder, CreatedBy) VALUES (N'Procurement', N'New Procurement / Supplier Delivery', N'New', 1, N'system');
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Receipt_Types WHERE TypeCode = N'SLN_Receipt')
+    INSERT INTO dbo.Kit_Receipt_Types (TypeCode, TypeName, DefaultConditionCode, SortOrder, CreatedBy) VALUES (N'SLN_Receipt', N'SL Navy (SLN) Stores Receipt', N'New', 2, N'system');
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Receipt_Types WHERE TypeCode = N'UsedReturn_KHTF')
+    INSERT INTO dbo.Kit_Receipt_Types (TypeCode, TypeName, DefaultConditionCode, SortOrder, CreatedBy) VALUES (N'UsedReturn_KHTF', N'Used & Serviceable Return (KHTF)', N'UsedServiceable', 3, N'system');
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Receipt_Types WHERE TypeCode = N'Opening_Adjustment')
+    INSERT INTO dbo.Kit_Receipt_Types (TypeCode, TypeName, DefaultConditionCode, SortOrder, CreatedBy) VALUES (N'Opening_Adjustment', N'Opening Stock / Stock-Take', N'New', 4, N'system');
+
+-- Seed Stock Conditions
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Stock_Conditions WHERE ConditionCode = N'New')
+    INSERT INTO dbo.Kit_Stock_Conditions (ConditionCode, ConditionName, SortOrder, CreatedBy) VALUES (N'New', N'New Stock (Main Store)', 1, N'system');
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Stock_Conditions WHERE ConditionCode = N'UsedServiceable')
+    INSERT INTO dbo.Kit_Stock_Conditions (ConditionCode, ConditionName, SortOrder, CreatedBy) VALUES (N'UsedServiceable', N'Used & Serviceable (Para 22a)', 2, N'system');
+
+-- Seed Return From Units / Bases
+IF NOT EXISTS (SELECT 1 FROM dbo.Kit_Return_Units)
+BEGIN
+    INSERT INTO dbo.Kit_Return_Units (UnitCode, UnitName, SortOrder, CreatedBy) VALUES
+        (N'CGHQ', N'CG HEADQUARTERS', 1, N'system'),
+        (N'ROHANA', N'SLCG ROHANA', 2, N'system'),
+        (N'SAMUDRARAKSHA', N'SLCG SAMUDRARAKSHA', 3, N'system'),
+        (N'SURAKSHA', N'SLCG SURAKSHA', 4, N'system'),
+        (N'JAYASAGARA', N'SLCG JAYASAGARA', 5, N'system'),
+        (N'RATHNA', N'SLCG RATHNA', 6, N'system'),
+        (N'VIJAYA', N'SLCG VIJAYA', 7, N'system'),
+        (N'KHTF', N'KHTF / Central Return Store', 8, N'system');
+END;
+
 -- Audit Triggers (SQL Server 2012+ compatible)
 DECLARE @KitTable SYSNAME, @KitAuditSql NVARCHAR(MAX);
 DECLARE KitAuditTables CURSOR LOCAL FAST_FORWARD FOR
     SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo') AND name IN
-    ('Kit_Categories','Kit_Size_Groups','Kit_Sources','Kit_Units','Kit_Replacement_Rules','Kit_Personnel_Groups','Kit_Rank_Notes','Kit_Items','Kit_Item_Entitlements','Kit_Stock_Balances','Kit_Oncharge_Headers','Kit_Oncharge_Items');
+    ('Kit_Categories','Kit_Size_Groups','Kit_Sources','Kit_Units','Kit_Replacement_Rules','Kit_Personnel_Groups','Kit_Rank_Notes','Kit_Receipt_Types','Kit_Stock_Conditions','Kit_Return_Units','Kit_Items','Kit_Item_Entitlements','Kit_Stock_Balances','Kit_Oncharge_Headers','Kit_Oncharge_Items','Kit_Issue_Headers','Kit_Issue_Items','Kit_Loss_Damage_Headers','Kit_Loss_Damage_Items','Kit_Stock_Adjustments');
 OPEN KitAuditTables;
 FETCH NEXT FROM KitAuditTables INTO @KitTable;
 WHILE @@FETCH_STATUS = 0

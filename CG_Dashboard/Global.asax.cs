@@ -7,6 +7,18 @@ namespace CG_Dashboard
     {
         protected void Application_BeginRequest(object sender, EventArgs e)
         {
+            var path = Request.AppRelativeCurrentExecutionFilePath;
+            if (!string.IsNullOrEmpty(path) &&
+                (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
             try
             {
                 Response.ContentEncoding = System.Text.Encoding.UTF8;

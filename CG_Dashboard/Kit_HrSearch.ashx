@@ -1,0 +1,1 @@
+<%@ WebHandler Language="C#" CodeBehind="Kit_HrSearch.ashx.cs" Class="CG_Dashboard.KitHrSearch" %>
