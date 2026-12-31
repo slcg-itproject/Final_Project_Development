@@ -76,7 +76,9 @@ namespace CG_Dashboard
             { "Memorandums_Delete", "SLCG Generals / Signal / Memos Admin" },
             { "FormsAndDocuments_Delete", "SLCG Generals / Signal / Memos Admin" },
             { "MinutesOfMeeting_Delete", "SLCG Generals / Signal / Memos Admin" },
-            { "HolidayBungalow_Admin", "SLCG Generals / Signal / Memos Admin" }
+            { "HolidayBungalow_Admin", "SLCG Generals / Signal / Memos Admin" },
+            { "Asset_Management_Registry.aspx", "Asset Management Registry" },
+            { "Asset_Total_View", "Asset Management Registry" }
         };
 
         protected override void OnPreRender(EventArgs e)
@@ -424,6 +426,11 @@ END";
                 list.Add(new PageItem { PageName = "Minutes of the Meeting (Upload & View)", PageUrl = "/MinutesOfMeeting_Upload.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Minutes of the Meeting (Delete Facility)", PageUrl = "/MinutesOfMeeting_Delete", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Holiday Bungalow Availability (Mark Bookings)", PageUrl = "/HolidayBungalow_Admin", DepartmentName = moduleName });
+            }
+            else if (string.Equals(moduleName, "Asset Management Registry", StringComparison.OrdinalIgnoreCase))
+            {
+                list.Add(new PageItem { PageName = "Asset Management Registry (Department View & Edit)", PageUrl = "/Asset_Management_Registry.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Asset Management Registry (Director Total View - All Departments)", PageUrl = "/Asset_Total_View", DepartmentName = moduleName });
             }
             return list;
         }
@@ -803,6 +810,40 @@ END";
                             Tuple.Create("/DailySignals_Upload.aspx", "Daily Signals (Upload & View)", true, true),
                             Tuple.Create("/DailySignals_Delete", "Daily Signals (Delete Facility)", true, true)
                         }
+                    },
+                    new
+                    {
+                        Name = "Asset Department Editor",
+                        Module = "Asset Management Registry",
+                        Desc = "View, add, edit, and delete assets within assigned department(s) only",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Asset_Management_Registry.aspx", "Asset Management Registry (Department View & Edit)", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Asset Department Viewer",
+                        Module = "Asset Management Registry",
+                        Desc = "View-only access to assigned department(s) in Asset Management Registry",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Asset_Management_Registry.aspx", "Asset Management Registry (Department View & Edit)", true, false)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Asset Director (Total View)",
+                        Module = "Asset Management Registry",
+                        Desc = "Total read-only view across all departments in Asset Management Registry",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Asset_Management_Registry.aspx", "Asset Management Registry (Department View & Edit)", true, false),
+                            Tuple.Create("/Asset_Total_View", "Asset Management Registry (Director Total View - All Departments)", true, false)
+                        }
                     }
                 };
 
@@ -910,6 +951,15 @@ END";
                     ConfigPanel = pnlConfigGeneralsAdmin,
                     RoleDropDown = ddlRoleGeneralsAdmin,
                     DescLabel = lblDescGeneralsAdmin
+                },
+                new AssignModuleSpec
+                {
+                    ModuleName = "Asset Management Registry",
+                    DisplayName = "Asset Management Registry",
+                    ModuleCheckBox = chkModAssetRegistry,
+                    ConfigPanel = pnlConfigAssetRegistry,
+                    RoleDropDown = ddlRoleAssetRegistry,
+                    DescLabel = lblDescAssetRegistry
                 }
             };
         }

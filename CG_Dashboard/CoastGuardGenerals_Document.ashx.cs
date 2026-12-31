@@ -20,16 +20,24 @@ namespace CG_Dashboard
                   AccessControlService.HasAccess("/CoastGuardGenerals_View.aspx") ||
                   AccessControlService.HasAccess("/DailySignals_View.aspx") ||
                   AccessControlService.HasAccess("/DailySignals_Upload.aspx") ||
+                  AccessControlService.HasAccess("/SLCGO_Upload.aspx") ||
+                  AccessControlService.HasAccess("/SLCGO_View.aspx") ||
+                  AccessControlService.HasAccess("/FormsAndDocuments_Upload.aspx") ||
+                  AccessControlService.HasAccess("/FormsAndDocuments_View.aspx") ||
+                  AccessControlService.HasAccess("/Memorandums_Upload.aspx") ||
+                  AccessControlService.HasAccess("/Memorandums_View.aspx") ||
+                  AccessControlService.HasAccess("/MinutesOfMeeting_Upload.aspx") ||
+                  AccessControlService.HasAccess("/MinutesOfMeeting_View.aspx") ||
                   AccessControlService.HasAccess("/SLCG_Generals_Memos.aspx")))
             {
-                context.Response.StatusCode = 403;
+                WriteError(context, 403, "Access denied.");
                 return;
             }
 
             int uploadId;
             if (!int.TryParse(context.Request.QueryString["id"], out uploadId) || uploadId <= 0)
             {
-                context.Response.StatusCode = 400;
+                WriteError(context, 400, "Invalid document ID.");
                 return;
             }
 
@@ -38,7 +46,7 @@ namespace CG_Dashboard
             var connSetting = ConfigurationManager.ConnectionStrings["CGDash"];
             if (connSetting == null || string.IsNullOrWhiteSpace(connSetting.ConnectionString))
             {
-                context.Response.StatusCode = 500;
+                WriteError(context, 500, "Database connection is not configured.");
                 return;
             }
 
@@ -61,21 +69,31 @@ namespace CG_Dashboard
 
             if (string.IsNullOrWhiteSpace(relativePath))
             {
-                context.Response.StatusCode = 404;
+                WriteError(context, 404, "Document record was not found.");
                 return;
             }
 
-            string generalsRoot = Path.GetFullPath(context.Server.MapPath("~/Uploads/CoastGuardGenerals/"));
-            string signalsRoot = Path.GetFullPath(context.Server.MapPath("~/Uploads/DailySignals/"));
-            string file = Path.GetFullPath(context.Server.MapPath(relativePath));
-            bool inAllowedRoot =
-                file.StartsWith(generalsRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
-                file.StartsWith(signalsRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-            if (!inAllowedRoot ||
-                !File.Exists(file) ||
+            string[] allowedFolders = new[]
+            {
+                "CoastGuardGenerals",
+                "DailySignals",
+                "SLCGO",
+                "FormsAndDocuments",
+                "Memorandums",
+                "MinutesOfMeeting"
+            };
+
+            string file = null;
+            foreach (string folder in allowedFolders)
+            {
+                file = UploadStorageHelper.ResolveExistingFilePath(context.Server, relativePath, folder);
+                if (!string.IsNullOrEmpty(file)) break;
+            }
+
+            if (string.IsNullOrEmpty(file) ||
                 !string.Equals(Path.GetExtension(file), ".pdf", StringComparison.OrdinalIgnoreCase))
             {
-                context.Response.StatusCode = 404;
+                WriteError(context, 404, "Uploaded PDF file was not found on the server.");
                 return;
             }
 
@@ -88,12 +106,23 @@ namespace CG_Dashboard
             bool asAttachment = string.Equals(context.Request.QueryString["download"], "1", StringComparison.Ordinal);
             string disposition = asAttachment ? "attachment" : "inline";
 
+            long fileLength = new FileInfo(file).Length;
+            context.Response.BufferOutput = false;
             context.Response.ContentType = "application/pdf";
             context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
             context.Response.Cache.SetNoStore();
             context.Response.AddHeader("X-Content-Type-Options", "nosniff");
+            context.Response.AddHeader("Content-Length", fileLength.ToString(System.Globalization.CultureInfo.InvariantCulture));
             context.Response.AddHeader("Content-Disposition", disposition + "; filename=\"" + downloadName.Replace("\"", "") + "\"");
             context.Response.TransmitFile(file);
+        }
+
+        private static void WriteError(HttpContext context, int statusCode, string message)
+        {
+            context.Response.StatusCode = statusCode;
+            context.Response.TrySkipIisCustomErrors = true;
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            context.Response.Write(message);
         }
     }
 }

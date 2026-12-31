@@ -16,6 +16,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Panel pnlHomeKitSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeAnalysisSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeIncidentSpeedAccess;
+        protected global::System.Web.UI.WebControls.Panel pnlHomeAssetRegistryAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeNoAccess;
     }
 }

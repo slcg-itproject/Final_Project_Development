@@ -168,13 +168,16 @@
             gap: 0.5rem;
         }
         .hb-bungalow-pill {
+            display: inline-flex;
+            align-items: center;
             border-radius: 999px;
-            font-size: 0.86rem;
+            font-size: 0.88rem;
             font-weight: 700;
-            padding: 0.42rem 1rem;
-            border: 1px solid #c5d4e2;
+            padding: 0.45rem 1.05rem;
+            border: 1px solid #94b3cc;
             background: #f3f7fb;
-            color: #2c4760;
+            color: #1e3a52;
+            cursor: pointer;
             text-decoration: none !important;
         }
         .hb-bungalow-pill:hover {
@@ -221,23 +224,23 @@
 
         <!-- BUNGALOW FILTER BAR -->
         <div class="hb-card mb-3">
-            <div class="p-3 d-flex justify-content-between align-items-center flex-wrap" style="gap: 0.75rem;">
-                <div class="small font-weight-bold text-uppercase text-muted">
+            <div class="p-3 d-flex justify-content-start align-items-center flex-wrap" style="gap: 1rem;">
+                <div class="small font-weight-bold text-uppercase text-muted mb-0">
                     <i class="fas fa-building mr-1"></i> Select Holiday Bungalow:
                 </div>
                 <div class="hb-bungalow-pills">
                     <asp:LinkButton ID="lnkBungalowAll" runat="server" CssClass="hb-bungalow-pill active" OnClick="BungalowFilter_Click" CommandArgument="ALL" CausesValidation="false">
                         <i class="fas fa-th-large mr-1"></i> All Bungalows
                     </asp:LinkButton>
-                    <asp:LinkButton ID="lnkBungalowNeraly" runat="server" CssClass="hb-bungalow-pill" OnClick="BungalowFilter_Click" CommandArgument="Neraly" CausesValidation="false">
-                        <i class="fas fa-home mr-1"></i> Neraly
-                    </asp:LinkButton>
-                    <asp:LinkButton ID="lnkBungalowKethaki" runat="server" CssClass="hb-bungalow-pill" OnClick="BungalowFilter_Click" CommandArgument="Kethaki" CausesValidation="false">
-                        <i class="fas fa-umbrella-beach mr-1"></i> Kethaki
-                    </asp:LinkButton>
-                    <asp:LinkButton ID="lnkBungalowOluvil" runat="server" CssClass="hb-bungalow-pill" OnClick="BungalowFilter_Click" CommandArgument="Oluvil" CausesValidation="false">
-                        <i class="fas fa-water mr-1"></i> Oluvil
-                    </asp:LinkButton>
+                    <asp:Repeater ID="rptBungalowPills" runat="server" OnItemCommand="rptBungalowPills_ItemCommand">
+                        <ItemTemplate>
+                            <asp:LinkButton ID="lnkBungalowPill" runat="server"
+                                CssClass='<%# Convert.ToString(Eval("BungalowName")) == (hdnSelectedBungalow.Value ?? "ALL") ? "hb-bungalow-pill active" : "hb-bungalow-pill" %>'
+                                CommandName="SelectBungalow" CommandArgument='<%# Eval("BungalowName") %>' CausesValidation="false">
+                                <i class="fas fa-home mr-1"></i> <%# Server.HtmlEncode(Convert.ToString(Eval("BungalowName"))) %>
+                            </asp:LinkButton>
+                        </ItemTemplate>
+                    </asp:Repeater>
                 </div>
             </div>
         </div>
@@ -302,11 +305,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="font-weight-bold small">Holiday Bungalow <span class="text-danger">*</span></label>
-                            <asp:DropDownList ID="ddlBungalowName" runat="server" CssClass="form-control">
-                                <asp:ListItem Text="Neraly" Value="Neraly" />
-                                <asp:ListItem Text="Kethaki" Value="Kethaki" />
-                                <asp:ListItem Text="Oluvil" Value="Oluvil" />
-                            </asp:DropDownList>
+                            <asp:DropDownList ID="ddlBungalowName" runat="server" CssClass="form-control" />
                         </div>
                         <div class="row">
                             <div class="col-6 mb-3">
@@ -421,5 +420,59 @@
                 </div>
             </div>
         </div>
+
+        <!-- ADMIN ONLY: MANAGE HOLIDAY BUNGALOW CATEGORIES -->
+        <asp:Panel ID="pnlManageBungalows" runat="server" Visible="false" CssClass="hb-card mb-4">
+            <div class="hb-card-header">
+                <h5 class="hb-card-title">
+                    <i class="fas fa-cogs text-primary"></i>
+                    Manage Holiday Bungalows (System Admin Only)
+                </h5>
+            </div>
+            <div class="p-3">
+                <div class="row">
+                    <div class="col-lg-4 mb-3 mb-lg-0 hb-form">
+                        <asp:HiddenField ID="hdnEditBungalowId" runat="server" Value="0" />
+                        <div class="mb-3">
+                            <label class="font-weight-bold small">Bungalow Name <span class="text-danger">*</span></label>
+                            <asp:TextBox ID="txtNewBungalowName" runat="server" CssClass="form-control" MaxLength="120" placeholder="e.g. Mirissa Bungalow"></asp:TextBox>
+                        </div>
+                        <div class="mb-3">
+                            <label class="font-weight-bold small">Sort Order</label>
+                            <asp:TextBox ID="txtNewBungalowOrder" runat="server" CssClass="form-control" TextMode="Number" Text="40"></asp:TextBox>
+                        </div>
+                        <div class="d-flex" style="gap: 0.5rem;">
+                            <asp:Button ID="btnSaveBungalow" runat="server" Text="Add / Save Bungalow" CssClass="btn btn-primary font-weight-bold flex-fill" OnClick="btnSaveBungalow_Click" CausesValidation="false" />
+                            <asp:Button ID="btnClearBungalow" runat="server" Text="Clear" CssClass="btn btn-outline-secondary font-weight-bold" OnClick="btnClearBungalow_Click" CausesValidation="false" />
+                        </div>
+                    </div>
+                    <div class="col-lg-8 table-responsive">
+                        <asp:GridView ID="gvBungalows" runat="server" AutoGenerateColumns="false" CssClass="table hb-table table-hover mb-0"
+                            GridLines="None" DataKeyNames="BungalowID" OnRowCommand="gvBungalows_RowCommand">
+                            <Columns>
+                                <asp:BoundField DataField="BungalowName" HeaderText="Holiday Bungalow" ItemStyle-Font-Bold="true" />
+                                <asp:BoundField DataField="SortOrder" HeaderText="Order" ItemStyle-CssClass="text-center" />
+                                <asp:TemplateField HeaderText="Status" ItemStyle-CssClass="text-center">
+                                    <ItemTemplate>
+                                        <span class='<%# Convert.ToBoolean(Eval("IsActive")) ? "badge badge-success" : "badge badge-secondary" %>'>
+                                            <%# Convert.ToBoolean(Eval("IsActive")) ? "Active" : "Inactive" %>
+                                        </span>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:TemplateField HeaderText="Actions" ItemStyle-CssClass="text-right text-nowrap" HeaderStyle-CssClass="text-right">
+                                    <ItemTemplate>
+                                        <asp:LinkButton ID="btnEditBungalow" runat="server" CommandName="EditBungalow" CommandArgument='<%# Eval("BungalowID") %>' CssClass="btn btn-sm btn-outline-primary mr-1" CausesValidation="false">Edit</asp:LinkButton>
+                                        <asp:LinkButton ID="btnToggleBungalow" runat="server" CommandName="ToggleBungalow" CommandArgument='<%# Eval("BungalowID") %>' CssClass="btn btn-sm btn-outline-warning mr-1" CausesValidation="false">
+                                            <%# Convert.ToBoolean(Eval("IsActive")) ? "Disable" : "Enable" %>
+                                        </asp:LinkButton>
+                                        <asp:LinkButton ID="btnDeleteBungalow" runat="server" CommandName="DeleteBungalow" CommandArgument='<%# Eval("BungalowID") %>' CssClass="btn btn-sm btn-outline-danger" CausesValidation="false" OnClientClick="return confirm('Delete this Holiday Bungalow category?');">Delete</asp:LinkButton>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
     </div>
 </asp:Content>

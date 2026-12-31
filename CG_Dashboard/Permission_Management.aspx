@@ -138,6 +138,15 @@
                                     </div>
                                 </label>
                             </div>
+                            <div class="col-md-6 col-lg-3 mb-2">
+                                <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
+                                    <asp:CheckBox ID="chkModAssetRegistry" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
+                                    <div>
+                                        <div class="font-weight-bold text-dark"><i class="fas fa-boxes text-primary mr-1"></i> Asset Management Registry</div>
+                                        <small class="text-muted">Departmental Asset Register, Dept Edit &amp; Director Total View</small>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -221,6 +230,16 @@
                             <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleGeneralsAdmin.ClientID %>">Generals &amp; Signals Role *</label>
                             <asp:DropDownList ID="ddlRoleGeneralsAdmin" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
                             <small class="text-muted d-block mt-1"><asp:Label ID="lblDescGeneralsAdmin" runat="server" /></small>
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlConfigAssetRegistry" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-boxes text-primary mr-2"></i>
+                                <strong class="text-dark">Asset Management Registry</strong>
+                            </div>
+                            <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleAssetRegistry.ClientID %>">Asset Registry Role *</label>
+                            <asp:DropDownList ID="ddlRoleAssetRegistry" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                            <small class="text-muted d-block mt-1"><asp:Label ID="lblDescAssetRegistry" runat="server" /></small>
                         </asp:Panel>
 
                         <div class="d-flex justify-content-end">

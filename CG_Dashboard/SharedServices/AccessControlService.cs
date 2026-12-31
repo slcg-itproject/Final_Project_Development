@@ -483,6 +483,11 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                     string bar = BarFromReference(ExtractQueryParam(url, "ref"));
                     return bar != null && StockAuthorizationService.HasBarPagePermission(snapshot.Nic, bar, true);
                 }
+                if (key.Equals("/HolidayBungalow_Availability.aspx", StringComparison.OrdinalIgnoreCase))
+                {
+                    return HasFeatureGrant("/HolidayBungalow_Admin") ||
+                           HasAccess("/CoastGuardGenerals_Upload.aspx");
+                }
                 Grant grant;
                 if (snapshot.Grants.TryGetValue(key, out grant)) return grant.Access && grant.Actions;
                 var baseline = BaselineFor(key);
@@ -503,7 +508,9 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
         private static bool ReadOnlyControl(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return false;
-            if (string.Equals(value, "ddlBillPaperSize", StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(value, "ddlBillPaperSize", StringComparison.OrdinalIgnoreCase) ||
+                Regex.IsMatch(value, @"^(btnPrevMonth|btnNextMonth|btnCurrentMonth|lnkBungalowAll|lnkBungalowPill|lnkBungalowNeraly|lnkBungalowKethaki|lnkBungalowOluvil|btnFilterAssets|btnClearFilter|lnkTabAssets|lnkTabAdmin)$", RegexOptions.IgnoreCase))
+                return true;
             var text = value.ToLowerInvariant();
             if (Regex.IsMatch(text, @"(save|insert|update|delete|remove|submit|approve|reject|activate|deactivate|suspend|issue|create|upload|import|synchroni[sz]e|complete|settle|authorize|assign|transfer|return|dispose|purchase|recover|pay)", RegexOptions.IgnoreCase))
                 return false;

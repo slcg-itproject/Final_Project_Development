@@ -28,11 +28,13 @@ namespace CG_Dashboard
             bool hasKitSpeedAccess = PermissionManager.CanAccessUrlForCurrentUser("Kit_Management_Quick_Access.aspx");
             bool hasAnalysisAccess = PermissionManager.CanAccessUrlForCurrentUser("Analysis_Dashboard_Quick_Access.aspx");
             bool hasIncidentAccess = PermissionManager.CanAccessUrlForCurrentUser("Daily_Incident_Report.aspx");
+            bool hasAssetRegistryAccess = PermissionManager.CanAccessUrlForCurrentUser("Asset_Management_Registry.aspx");
             pnlHomeSpeedAccess.Visible = hasSpeedAccess;
             pnlHomeBillSpeedAccess.Visible = hasBillSpeedAccess;
             pnlHomeKitSpeedAccess.Visible = hasKitSpeedAccess;
             pnlHomeAnalysisSpeedAccess.Visible = hasAnalysisAccess;
             pnlHomeIncidentSpeedAccess.Visible = hasIncidentAccess;
+            pnlHomeAssetRegistryAccess.Visible = hasAssetRegistryAccess;
             pnlHomeNoAccess.Visible = false;
         }
     }

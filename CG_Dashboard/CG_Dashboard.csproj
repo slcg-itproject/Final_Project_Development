@@ -207,6 +207,8 @@
     <Content Include="MinutesOfMeeting_Upload.aspx" />
     <Content Include="MinutesOfMeeting_View.aspx" />
     <Content Include="HolidayBungalow_Availability.aspx" />
+    <Content Include="Asset_Management_Quick_Access.aspx" />
+    <Content Include="Asset_Management_Registry.aspx" />
     <Content Include="Manage_User_Access.aspx" />
     <Content Include="Bar_Settlement_Recovery.aspx" />
     <Content Include="Bar_Reports.aspx" />
@@ -2369,6 +2371,7 @@
     <Compile Include="SharedServices\BillDatabase.cs" />
     <Compile Include="SharedServices\KitDatabase.cs" />
     <Compile Include="SharedServices\AccessControlService.cs" />
+    <Compile Include="SharedServices\UploadStorageHelper.cs" />
     <Compile Include="SharedServices\BaseSecurePage.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
@@ -2603,6 +2606,20 @@
     </Compile>
     <Compile Include="HolidayBungalow_Availability.aspx.designer.cs">
       <DependentUpon>HolidayBungalow_Availability.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Asset_Management_Quick_Access.aspx.cs">
+      <DependentUpon>Asset_Management_Quick_Access.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Asset_Management_Quick_Access.aspx.designer.cs">
+      <DependentUpon>Asset_Management_Quick_Access.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Asset_Management_Registry.aspx.cs">
+      <DependentUpon>Asset_Management_Registry.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Asset_Management_Registry.aspx.designer.cs">
+      <DependentUpon>Asset_Management_Registry.aspx</DependentUpon>
     </Compile>
     <Compile Include="DailySignals_View.aspx.cs">
       <DependentUpon>DailySignals_View.aspx</DependentUpon>

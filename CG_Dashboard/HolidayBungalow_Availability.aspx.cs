@@ -35,6 +35,15 @@ namespace CG_Dashboard
             }
         }
 
+        protected bool IsSystemAdminOnly
+        {
+            get
+            {
+                if (IsIndividualView) return false;
+                return AccessControlService.IsAdministratorForCurrentUser();
+            }
+        }
+
         protected bool IsAdminUser
         {
             get
@@ -58,7 +67,9 @@ namespace CG_Dashboard
             EnsureSchema();
 
             bool isAdmin = IsAdminUser;
+            bool isSysAdmin = IsSystemAdminOnly;
             pnlAdminBooking.Visible = isAdmin;
+            pnlManageBungalows.Visible = isSysAdmin;
             divBookingsListCol.Attributes["class"] = isAdmin ? "col-lg-8 mb-4" : "col-12 mb-4";
             if (lnkBack != null)
             {
@@ -79,6 +90,7 @@ namespace CG_Dashboard
                 txtFromDate.Text = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 txtToDate.Text = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+                LoadBungalowOptions();
                 RenderCalendarAndBookings();
             }
         }
@@ -122,12 +134,65 @@ namespace CG_Dashboard
             HideAlert();
             var btn = sender as LinkButton;
             string selected = btn != null ? (btn.CommandArgument ?? "ALL") : "ALL";
+            ApplySelectedBungalowFilter(selected);
+        }
+
+        protected void rptBungalowPills_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            if (e.CommandName != "SelectBungalow") return;
+            HideAlert();
+            string selected = Convert.ToString(e.CommandArgument);
+            if (string.IsNullOrWhiteSpace(selected)) selected = "ALL";
+            ApplySelectedBungalowFilter(selected);
+        }
+
+        private void ApplySelectedBungalowFilter(string selected)
+        {
             hdnSelectedBungalow.Value = selected;
             if (selected != "ALL" && ddlBungalowName.Items.FindByValue(selected) != null)
             {
                 ddlBungalowName.SelectedValue = selected;
             }
+            LoadBungalowOptions();
             RenderCalendarAndBookings();
+        }
+
+        private void LoadBungalowOptions()
+        {
+            string prevDdl = ddlBungalowName.SelectedValue;
+            DataTable dtActive = new DataTable();
+            DataTable dtAll = new DataTable();
+            using (var con = new SqlConnection(ConnectionString))
+            {
+                con.Open();
+                using (var da = new SqlDataAdapter("SELECT BungalowID, BungalowName, SortOrder, IsActive FROM dbo.SLCG_Holiday_Bungalows WHERE IsActive = 1 ORDER BY SortOrder, BungalowName;", con))
+                    da.Fill(dtActive);
+                if (IsSystemAdminOnly)
+                {
+                    using (var daAll = new SqlDataAdapter("SELECT BungalowID, BungalowName, SortOrder, IsActive FROM dbo.SLCG_Holiday_Bungalows ORDER BY SortOrder, BungalowName;", con))
+                        daAll.Fill(dtAll);
+                }
+            }
+
+            rptBungalowPills.DataSource = dtActive;
+            rptBungalowPills.DataBind();
+
+            ddlBungalowName.Items.Clear();
+            foreach (DataRow r in dtActive.Rows)
+            {
+                string bn = Convert.ToString(r["BungalowName"]);
+                ddlBungalowName.Items.Add(new ListItem(bn, bn));
+            }
+            if (!string.IsNullOrEmpty(prevDdl) && ddlBungalowName.Items.FindByValue(prevDdl) != null)
+                ddlBungalowName.SelectedValue = prevDdl;
+            else if (hdnSelectedBungalow.Value != "ALL" && ddlBungalowName.Items.FindByValue(hdnSelectedBungalow.Value) != null)
+                ddlBungalowName.SelectedValue = hdnSelectedBungalow.Value;
+
+            if (IsSystemAdminOnly)
+            {
+                gvBungalows.DataSource = dtAll;
+                gvBungalows.DataBind();
+            }
         }
 
         private void RenderCalendarAndBookings()
@@ -136,9 +201,6 @@ namespace CG_Dashboard
             DateTime monthEnd = monthStart.AddMonths(1).AddDays(-1);
             string selectedBungalow = string.IsNullOrEmpty(hdnSelectedBungalow.Value) ? "ALL" : hdnSelectedBungalow.Value;
             lnkBungalowAll.CssClass = selectedBungalow == "ALL" ? "hb-bungalow-pill active" : "hb-bungalow-pill";
-            lnkBungalowNeraly.CssClass = selectedBungalow == "Neraly" ? "hb-bungalow-pill active" : "hb-bungalow-pill";
-            lnkBungalowKethaki.CssClass = selectedBungalow == "Kethaki" ? "hb-bungalow-pill active" : "hb-bungalow-pill";
-            lnkBungalowOluvil.CssClass = selectedBungalow == "Oluvil" ? "hb-bungalow-pill active" : "hb-bungalow-pill";
 
             string monthTitle = monthStart.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
             lblMonthTitle.Text = selectedBungalow == "ALL" ? monthTitle : monthTitle + " — " + selectedBungalow;
@@ -502,6 +564,128 @@ WHERE BookingID = @id;", con))
             }
         }
 
+        protected void btnSaveBungalow_Click(object sender, EventArgs e)
+        {
+            HideAlert();
+            if (!IsSystemAdminOnly)
+            {
+                ShowAlert("Only System Administrators can add or edit Holiday Bungalow categories.", false);
+                return;
+            }
+
+            string name = (txtNewBungalowName.Text ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(name))
+            {
+                ShowAlert("Please enter a Bungalow Name.", false);
+                return;
+            }
+
+            int sortOrder;
+            if (!int.TryParse((txtNewBungalowOrder.Text ?? string.Empty).Trim(), out sortOrder))
+                sortOrder = 40;
+
+            int editId;
+            int.TryParse(hdnEditBungalowId.Value, out editId);
+            string actor = Convert.ToString(Session["Full_Name"] ?? Session["Login_ID"] ?? Session["NIC_Number"]);
+
+            try
+            {
+                using (var con = new SqlConnection(ConnectionString))
+                {
+                    con.Open();
+                    string sql = editId > 0
+                        ? "UPDATE dbo.SLCG_Holiday_Bungalows SET BungalowName = @name, SortOrder = @sort WHERE BungalowID = @id;"
+                        : "INSERT INTO dbo.SLCG_Holiday_Bungalows (BungalowName, SortOrder, IsActive, CreatedByName) VALUES (@name, @sort, 1, @actor);";
+                    using (var cmd = new SqlCommand(sql, con))
+                    {
+                        cmd.Parameters.Add("@name", SqlDbType.NVarChar, 120).Value = name;
+                        cmd.Parameters.Add("@sort", SqlDbType.Int).Value = sortOrder;
+                        cmd.Parameters.Add("@actor", SqlDbType.NVarChar, 150).Value = string.IsNullOrEmpty(actor) ? (object)DBNull.Value : actor;
+                        if (editId > 0) cmd.Parameters.Add("@id", SqlDbType.Int).Value = editId;
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                ClearBungalowForm();
+                LoadBungalowOptions();
+                RenderCalendarAndBookings();
+                ShowAlert("Holiday Bungalow saved.", true);
+            }
+            catch (SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                ShowAlert("A Holiday Bungalow with that name already exists.", false);
+            }
+        }
+
+        protected void btnClearBungalow_Click(object sender, EventArgs e)
+        {
+            HideAlert();
+            ClearBungalowForm();
+        }
+
+        private void ClearBungalowForm()
+        {
+            hdnEditBungalowId.Value = "0";
+            txtNewBungalowName.Text = string.Empty;
+            txtNewBungalowOrder.Text = "40";
+        }
+
+        protected void gvBungalows_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            HideAlert();
+            if (!IsSystemAdminOnly)
+            {
+                ShowAlert("Only System Administrators can modify Holiday Bungalow categories.", false);
+                return;
+            }
+
+            int id;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id) || id <= 0) return;
+
+            using (var con = new SqlConnection(ConnectionString))
+            {
+                con.Open();
+                if (e.CommandName == "EditBungalow")
+                {
+                    using (var cmd = new SqlCommand("SELECT BungalowID, BungalowName, SortOrder FROM dbo.SLCG_Holiday_Bungalows WHERE BungalowID = @id;", con))
+                    {
+                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                        using (var r = cmd.ExecuteReader())
+                        {
+                            if (r.Read())
+                            {
+                                hdnEditBungalowId.Value = Convert.ToString(id);
+                                txtNewBungalowName.Text = Convert.ToString(r["BungalowName"]);
+                                txtNewBungalowOrder.Text = Convert.ToString(r["SortOrder"]);
+                            }
+                        }
+                    }
+                    return;
+                }
+                else if (e.CommandName == "ToggleBungalow")
+                {
+                    using (var cmd = new SqlCommand("UPDATE dbo.SLCG_Holiday_Bungalows SET IsActive = CASE WHEN IsActive = 1 THEN 0 ELSE 1 END WHERE BungalowID = @id;", con))
+                    {
+                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                        cmd.ExecuteNonQuery();
+                    }
+                    ShowAlert("Holiday Bungalow status updated.", true);
+                }
+                else if (e.CommandName == "DeleteBungalow")
+                {
+                    using (var cmd = new SqlCommand("DELETE FROM dbo.SLCG_Holiday_Bungalows WHERE BungalowID = @id;", con))
+                    {
+                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                        cmd.ExecuteNonQuery();
+                    }
+                    if (hdnEditBungalowId.Value == Convert.ToString(id)) ClearBungalowForm();
+                    ShowAlert("Holiday Bungalow deleted.", true);
+                }
+            }
+
+            LoadBungalowOptions();
+            RenderCalendarAndBookings();
+        }
+
         private void ShowAlert(string message, bool isSuccess)
         {
             pnlAlert.Visible = true;
@@ -542,6 +726,19 @@ BEGIN
         ModifiedUtc DATETIME2 NULL
     );
     CREATE INDEX IX_SLCG_Bungalow_Dates ON dbo.SLCG_Bungalow_Bookings (FromDate, ToDate);
+END;
+IF OBJECT_ID('dbo.SLCG_Holiday_Bungalows', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SLCG_Holiday_Bungalows (
+        BungalowID INT IDENTITY(1,1) PRIMARY KEY,
+        BungalowName NVARCHAR(120) NOT NULL CONSTRAINT UQ_SLCG_Holiday_BungalowName UNIQUE,
+        SortOrder INT NOT NULL CONSTRAINT DF_SLCG_Holiday_BungalowSort DEFAULT (10),
+        IsActive BIT NOT NULL CONSTRAINT DF_SLCG_Holiday_BungalowActive DEFAULT (1),
+        CreatedByName NVARCHAR(150) NULL,
+        CreatedUtc DATETIME2 NOT NULL CONSTRAINT DF_SLCG_Holiday_BungalowCreated DEFAULT SYSUTCDATETIME()
+    );
+    INSERT INTO dbo.SLCG_Holiday_Bungalows (BungalowName, SortOrder, IsActive, CreatedByName)
+    VALUES (N'Neraly', 10, 1, N'system'), (N'Kethaki', 20, 1, N'system'), (N'Oluvil', 30, 1, N'system');
 END;", connection))
                 {
                     connection.Open();

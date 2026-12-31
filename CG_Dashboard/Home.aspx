@@ -187,6 +187,25 @@
             </a>
         </div>
 
+        <asp:Panel ID="pnlHomeAssetRegistryAccess" runat="server" Visible="false" CssClass="col-12 col-md-6 col-lg-4 mb-4">
+            <a href="Asset_Management_Quick_Access.aspx" class="bar-speed-card h-100">
+                <div class="bar-speed-top">
+                    <span class="bar-speed-icon">
+                        <i class="fas fa-boxes"></i>
+                    </span>
+                    <div class="bar-speed-meta">
+                        <span class="bar-speed-tag">Speed Access Hub</span>
+                        <h3>Asset Management Registry</h3>
+                        <p>Maintain departmental asset details, serial numbers, condition, location &amp; total view.</p>
+                    </div>
+                </div>
+                <span class="bar-speed-cta">
+                    <span>Open Speed Access</span>
+                    <i class="fas fa-arrow-right"></i>
+                </span>
+            </a>
+        </asp:Panel>
+
         <asp:Panel ID="pnlHomeNoAccess" runat="server" Visible="false" CssClass="col-12 col-lg-7">
             <div class="bar-empty-card">
                 <span class="bar-empty-icon"><i class="fas fa-lock"></i></span>

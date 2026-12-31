@@ -103,7 +103,7 @@ namespace CG_Dashboard
                 CultureInfo.InvariantCulture,
                 "~/Uploads/CoastGuardGenerals/{0:yyyy}/{0:MM}/",
                 documentDate);
-            string folderPhysical = Server.MapPath(folderRelative);
+            string folderPhysical = UploadStorageHelper.MapUploadPath(folderRelative);
             Directory.CreateDirectory(folderPhysical);
 
             string storedFileName = string.Format(
@@ -256,10 +256,8 @@ namespace CG_Dashboard
             {
                 try
                 {
-                    string root = Path.GetFullPath(Server.MapPath("~/Uploads/CoastGuardGenerals/"));
-                    string physicalFile = Path.GetFullPath(Server.MapPath(relativePath));
-                    if (physicalFile.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
-                        File.Exists(physicalFile))
+                    string physicalFile = UploadStorageHelper.ResolveExistingFilePath(Server, relativePath, "CoastGuardGenerals");
+                    if (!string.IsNullOrEmpty(physicalFile))
                     {
                         File.Delete(physicalFile);
                     }

@@ -9,9 +9,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.HiddenField hdnMonthStart;
         protected global::System.Web.UI.WebControls.HiddenField hdnSelectedBungalow;
         protected global::System.Web.UI.WebControls.LinkButton lnkBungalowAll;
-        protected global::System.Web.UI.WebControls.LinkButton lnkBungalowNeraly;
-        protected global::System.Web.UI.WebControls.LinkButton lnkBungalowKethaki;
-        protected global::System.Web.UI.WebControls.LinkButton lnkBungalowOluvil;
+        protected global::System.Web.UI.WebControls.Repeater rptBungalowPills;
         protected global::System.Web.UI.WebControls.LinkButton btnPrevMonth;
         protected global::System.Web.UI.WebControls.Label lblMonthTitle;
         protected global::System.Web.UI.WebControls.LinkButton btnNextMonth;
@@ -37,5 +35,12 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Label lblListMonthTitle;
         protected global::System.Web.UI.WebControls.Label lblBookingListCount;
         protected global::System.Web.UI.WebControls.GridView gvBookings;
+        protected global::System.Web.UI.WebControls.Panel pnlManageBungalows;
+        protected global::System.Web.UI.WebControls.HiddenField hdnEditBungalowId;
+        protected global::System.Web.UI.WebControls.TextBox txtNewBungalowName;
+        protected global::System.Web.UI.WebControls.TextBox txtNewBungalowOrder;
+        protected global::System.Web.UI.WebControls.Button btnSaveBungalow;
+        protected global::System.Web.UI.WebControls.Button btnClearBungalow;
+        protected global::System.Web.UI.WebControls.GridView gvBungalows;
     }
 }

@@ -666,7 +666,7 @@ WHERE r.BillRegID = @id",
                 throw new InvalidOperationException("Unsupported bill file format. Please upload an Image (JPG, PNG, BMP, GIF, WEBP) or PDF.");
 
             string folderRel = "~/Uploads/BillImages";
-            string folderAbs = Server.MapPath(folderRel);
+            string folderAbs = UploadStorageHelper.MapUploadPath(folderRel);
             if (!Directory.Exists(folderAbs))
                 Directory.CreateDirectory(folderAbs);
 

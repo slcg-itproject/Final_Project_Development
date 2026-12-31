@@ -34,9 +34,8 @@ namespace CG_Dashboard
                 relativePath = Convert.ToString(command.ExecuteScalar());
             }
             if (string.IsNullOrWhiteSpace(relativePath)) { context.Response.StatusCode = 404; return; }
-            var root = Path.GetFullPath(context.Server.MapPath("~/Uploads/BillImages/"));
-            var file = Path.GetFullPath(context.Server.MapPath(relativePath));
-            if (!file.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(file))
+            var file = UploadStorageHelper.ResolveExistingFilePath(context.Server, relativePath, "BillImages");
+            if (string.IsNullOrEmpty(file))
             { context.Response.StatusCode = 404; return; }
             var extension = Path.GetExtension(file).ToLowerInvariant();
             if (extension != ".pdf" && extension != ".jpg" && extension != ".jpeg" && extension != ".png" && extension != ".bmp" && extension != ".gif" && extension != ".webp")
