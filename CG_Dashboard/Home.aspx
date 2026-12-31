@@ -1,7 +1,7 @@
 ﻿<%@ Page Title="Home | Internal System Management Portal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Home.aspx.cs" Inherits="CG_Dashboard.Home" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="css/home-dashboard.css?v=20261227b" />
+    <link rel="stylesheet" href="css/home-dashboard.css?v=20261231a" />
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder3" runat="server">
@@ -15,13 +15,22 @@
             <div class="hero-eyebrow">SRI LANKA COAST GUARD</div>
             <h1 class="mb-0">Internal System Management Portal</h1>
         </div>
-        <div class="hero-status">
+        <div class="hero-status d-flex align-items-center flex-wrap" style="gap: 0.65rem;">
             <span class="hero-user">
                 <span class="hero-user-dot"></span>
                 <span><%= WelcomeName %></span>
             </span>
+            <asp:Panel ID="pnlChangePwdBtn" runat="server" Visible="false" CssClass="d-inline-block">
+                <button type="button" id="btnOpenChangePassword" class="btn btn-warning btn-sm font-weight-bold shadow-sm px-3 py-2" style="border-radius: 999px; color: #1e293b; cursor: pointer;" onclick="openChangePwdModal(); return false;">
+                    <i class="fas fa-key mr-1"></i> Change Password
+                </button>
+            </asp:Panel>
         </div>
     </section>
+
+    <asp:Panel ID="pnlHomePwdAlert" runat="server" Visible="false" CssClass="alert shadow-sm mt-3 mb-0" role="alert">
+        <asp:Label ID="lblHomePwdAlert" runat="server" />
+    </asp:Panel>
 
     <div class="url-directory-header">
         <div class="dashboard-section-heading my-0">
@@ -35,7 +44,7 @@
 
         <div class="url-search-box">
             <i class="fas fa-search url-search-icon"></i>
-            <input type="text" id="txtGlobalSearch" class="url-search-input" placeholder="Search speed access, systems, or URLs..." autocomplete="off" aria-label="Search all speed access and URLs" />
+            <input type="text" id="txtGlobalSearch" class="url-search-input" placeholder="Search speed access, systems, or URLs..." autocomplete="off" autofocus="autofocus" aria-label="Search all speed access and URLs" />
             <button type="button" id="btnClearGlobalSearch" class="url-search-clear" title="Clear search" aria-label="Clear search">
                 <i class="fas fa-times"></i>
             </button>
@@ -206,6 +215,25 @@
             </a>
         </asp:Panel>
 
+        <asp:Panel ID="pnlHomeUserRegistrationAccess" runat="server" Visible="false" CssClass="col-12 col-md-6 col-lg-4 mb-4">
+            <a href="SLCG_User_Registration_Quick_Access.aspx" class="bar-speed-card h-100">
+                <div class="bar-speed-top">
+                    <span class="bar-speed-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </span>
+                    <div class="bar-speed-meta">
+                        <span class="bar-speed-tag">Speed Access Hub</span>
+                        <h3>User Registration for SLCG</h3>
+                        <p>Register a new Sri Lanka Coast Guard user account for portal access.</p>
+                    </div>
+                </div>
+                <span class="bar-speed-cta">
+                    <span>Open Speed Access</span>
+                    <i class="fas fa-arrow-right"></i>
+                </span>
+            </a>
+        </asp:Panel>
+
         <asp:Panel ID="pnlHomeNoAccess" runat="server" Visible="false" CssClass="col-12 col-lg-7">
             <div class="bar-empty-card">
                 <span class="bar-empty-icon"><i class="fas fa-lock"></i></span>
@@ -362,7 +390,7 @@
             <span class="section-kicker">Quick Web Directory</span>
             <div class="url-directory-title-wrap">
                 <h2 class="mb-0">External URLs &amp; Links</h2>
-                <span id="urlDirectoryCount" class="url-directory-count">2 links</span>
+                <span id="urlDirectoryCount" class="url-directory-count">3 links</span>
             </div>
             <p>Search and open external Navy &amp; Coast Guard web systems in a new tab.</p>
         </div>
@@ -413,6 +441,28 @@
                         </div>
                         <span class="url-link-domain">https://nav206.navy.lk/</span>
                         <p class="url-link-desc">Sri Lanka Navy NAV 206 Portal</p>
+                    </div>
+                </div>
+                <span class="url-link-action">
+                    <span>Open</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4 mb-3 url-link-item" data-search="tour guide holiday bungalows tguide.navy.lk sri lanka navy">
+            <a href="https://tguide.navy.lk/" target="_blank" rel="noopener noreferrer" class="url-link-card">
+                <div class="url-link-main">
+                    <span class="url-link-icon">
+                        <i class="fas fa-umbrella-beach"></i>
+                    </span>
+                    <div class="url-link-info">
+                        <div class="url-link-top">
+                            <span class="url-link-title">Tour Guide / Holiday Bungalows</span>
+                            <span class="url-link-badge">Sri Lanka Navy</span>
+                        </div>
+                        <span class="url-link-domain">https://tguide.navy.lk/</span>
+                        <p class="url-link-desc">Sri Lanka Navy Tour Guide &amp; Holiday Bungalows</p>
                     </div>
                 </div>
                 <span class="url-link-action">
@@ -585,6 +635,92 @@
         <span>v<%= typeof(CG_Dashboard.Home).Assembly.GetName().Version.ToString() %></span>
     </footer>
 </div>
+
+<!-- Change Password Modal -->
+<div class="modal" id="changePasswordModal" tabindex="-1" role="dialog" aria-labelledby="changePasswordModalLabel" aria-hidden="true" style="display: none; background: rgba(15, 35, 58, 0.55); z-index: 1060; overflow-y: auto;">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: none; box-shadow: 0 20px 50px rgba(15, 49, 73, 0.25);">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0b3c5d 0%, #105582 100%);">
+                <h5 class="modal-title font-weight-bold" id="changePasswordModalLabel">
+                    <i class="fas fa-key text-warning mr-2"></i>Change Account Password
+                </h5>
+                <button type="button" class="close text-white" aria-label="Close" onclick="closeChangePwdModal(); return false;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <asp:Panel ID="pnlModalPwdError" runat="server" Visible="false" CssClass="alert alert-danger py-2 px-3 small mb-3">
+                    <asp:Label ID="lblModalPwdError" runat="server" />
+                </asp:Panel>
+                <div class="form-group mb-3">
+                    <label class="font-weight-bold small text-dark mb-1">Current Password <span class="text-danger">*</span></label>
+                    <asp:TextBox ID="txtCurrentPassword" runat="server" CssClass="form-control home-pwd-input" TextMode="Password" autocomplete="current-password" placeholder="Enter your current password" />
+                </div>
+                <div class="form-group mb-3">
+                    <label class="font-weight-bold small text-dark mb-1">New Password <span class="text-danger">*</span></label>
+                    <asp:TextBox ID="txtNewPassword" runat="server" CssClass="form-control home-pwd-input" TextMode="Password" autocomplete="new-password" placeholder="Minimum 6 characters" />
+                </div>
+                <div class="form-group mb-3">
+                    <label class="font-weight-bold small text-dark mb-1">Confirm New Password <span class="text-danger">*</span></label>
+                    <asp:TextBox ID="txtConfirmNewPassword" runat="server" CssClass="form-control home-pwd-input" TextMode="Password" autocomplete="new-password" placeholder="Re-enter new password" />
+                </div>
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" id="chkShowHomePasswords" onchange="toggleHomePasswordVisibility(this.checked);" />
+                    <label class="custom-control-label small text-muted" for="chkShowHomePasswords">Show passwords</label>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-outline-secondary font-weight-bold" onclick="closeChangePwdModal(); return false;">Cancel</button>
+                <asp:Button ID="btnSubmitChangePassword" runat="server" Text="Update Password" CssClass="btn btn-warning font-weight-bold px-4" style="color: #1e293b;" OnClick="btnSubmitChangePassword_Click" CausesValidation="false" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function openChangePwdModal() {
+        var modal = document.getElementById('changePasswordModal');
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        var cur = document.getElementById('<%= txtCurrentPassword.ClientID %>');
+        if (cur) { try { cur.focus(); } catch (e) { } }
+    }
+    function closeChangePwdModal() {
+        var modal = document.getElementById('changePasswordModal');
+        if (!modal) return;
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+    }
+    function toggleHomePasswordVisibility(show) {
+        var inputs = document.querySelectorAll('.home-pwd-input');
+        for (var i = 0; i < inputs.length; i++) {
+            inputs[i].type = show ? 'text' : 'password';
+        }
+    }
+    (function () {
+        var modal = document.getElementById('changePasswordModal');
+        if (modal) {
+            modal.addEventListener('click', function (ev) {
+                if (ev.target === modal) closeChangePwdModal();
+            });
+        }
+        function focusGlobalSearch() {
+            if (modal && modal.classList.contains('show')) return;
+            var searchBox = document.getElementById('txtGlobalSearch');
+            if (searchBox) { try { searchBox.focus(); } catch (e) { } }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', focusGlobalSearch);
+        } else {
+            focusGlobalSearch();
+        }
+    })();
+</script>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">

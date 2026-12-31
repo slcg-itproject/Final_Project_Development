@@ -38,7 +38,7 @@ namespace CG_Dashboard
                     string slcgNo = null;
 
                     using (var cmd = new SqlCommand(
-                        "SELECT Login_ID, NIC_Number, User_type, Clearance_level, U_Status, Initials, SurName, NAVY_Official_Number, SLCG_Official_Number " +
+                        "SELECT TOP 1 Login_ID, NIC_Number, User_type, Clearance_level, U_Status, Initials, SurName, NAVY_Official_Number, SLCG_Official_Number " +
                         "FROM dbo.Member_Sign_Up WHERE Login_ID=@login AND UPassword=@pwd AND U_Status='Active'", con))
                     {
                         cmd.CommandTimeout = 5;

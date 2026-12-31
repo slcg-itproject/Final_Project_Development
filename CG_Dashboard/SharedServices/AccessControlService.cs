@@ -47,6 +47,7 @@ namespace CG_Dashboard
             { "/HolidayBungalow_Availability.aspx", new Grant(true, false) },
             { "/UserLogin.aspx", new Grant(true, true) },
             { "/UserSignup.aspx", new Grant(true, true) },
+            { "/SLCG_User_Registration_Quick_Access.aspx", new Grant(true, true) },
             { "/AccessDenied.aspx", new Grant(true, false) }
         };
 
@@ -387,6 +388,7 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
             if (key == null) return false;
             if (key.Equals("/UserLogin.aspx", StringComparison.OrdinalIgnoreCase) ||
                 key.Equals("/UserSignup.aspx", StringComparison.OrdinalIgnoreCase) ||
+                key.Equals("/SLCG_User_Registration_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase) ||
                 key.Equals("/AccessDenied.aspx", StringComparison.OrdinalIgnoreCase)) return true;
             if (IsQuickActivationUrl(url))
             {
@@ -468,7 +470,8 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
             var key = NormalizeUrl(url);
             if (key == null || !HasAccess(url)) return false;
             if (key.Equals("/UserLogin.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/UserSignup.aspx", StringComparison.OrdinalIgnoreCase)) return true;
+                key.Equals("/UserSignup.aspx", StringComparison.OrdinalIgnoreCase) ||
+                key.Equals("/SLCG_User_Registration_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase)) return true;
             if (IsQuickActivationUrl(url)) return true;
             try
             {

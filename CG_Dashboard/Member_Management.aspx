@@ -561,7 +561,7 @@
                             <i class="fas fa-user-clock"></i>
                         </div>
                         <div>
-                            <h3 class="mb-0 font-weight-bold" style="color:#ffffff;">User Registration Request Queue</h3>
+                            <h3 class="mb-0 font-weight-bold" style="color:#ffffff;"><asp:Label ID="lblPendingRequestsTitle" runat="server" Text="User Registration Request Queue" /></h3>
                             <p class="mb-0" style="color:rgba(255,255,255,0.86);font-size:0.9rem;">New member registration requests awaiting System Administrator approval</p>
                         </div>
                     </div>
@@ -842,6 +842,7 @@
         </asp:Panel>
 
         <!-- System Users Panel (Below Member Management) -->
+        <asp:Panel ID="pnlSystemUsersCard" runat="server">
         <div class="card-modern">
             <div class="card-header-gradient text-white">
                 <div class="d-flex align-items-center justify-content-between flex-wrap">
@@ -919,6 +920,7 @@
                 </div>
             </div>
         </div>
+        </asp:Panel>
         </asp:Panel>
         <asp:Panel ID="quickActivatePanel" runat="server" Visible="false">
             <div class="card-modern">

@@ -24,24 +24,34 @@ namespace CG_Dashboard
                 return;
             }
             quickActivatePanel.Visible = false;
+            bool isRegistrationOnly = string.Equals((Request.QueryString["view"] ?? string.Empty).Trim(), "registration", StringComparison.OrdinalIgnoreCase);
             bool canManageQueue = AccessControlService.IsAdministratorForCurrentUser() || AccessControlService.HasAccess(Request.RawUrl);
             pnlPendingRequests.Visible = canManageQueue;
+            if (isRegistrationOnly)
+            {
+                pnlSystemUsersCard.Visible = false;
+                pnlMemberManagementCard.Visible = false;
+                lblPendingRequestsTitle.Text = "User Registration for SLCG";
+            }
             if (!IsPostBack)
             {
                 if (canManageQueue)
                 {
                     LoadPendingRegistrationRequests();
                 }
-                LoadAllMembers();
-                ClearForm();
-
-                // Check if directed here to suspend a specific member (e.g. from SLCGService)
-                string reqNic = Request.QueryString["nic"];
-                if (!string.IsNullOrEmpty(reqNic))
+                if (!isRegistrationOnly)
                 {
-                    txtMemberSearchValue.Text = reqNic.Trim();
-                    ddlMemberSearchType.SelectedValue = "NIC_Number";
-                    GetMemberByNIC(reqNic.Trim());
+                    LoadAllMembers();
+                    ClearForm();
+
+                    // Check if directed here to suspend a specific member (e.g. from SLCGService)
+                    string reqNic = Request.QueryString["nic"];
+                    if (!string.IsNullOrEmpty(reqNic))
+                    {
+                        txtMemberSearchValue.Text = reqNic.Trim();
+                        ddlMemberSearchType.SelectedValue = "NIC_Number";
+                        GetMemberByNIC(reqNic.Trim());
+                    }
                 }
             }
         }

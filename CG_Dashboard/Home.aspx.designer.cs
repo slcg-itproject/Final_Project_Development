@@ -11,12 +11,22 @@ namespace CG_Dashboard
 {
     public partial class Home
     {
+        protected global::System.Web.UI.WebControls.Panel pnlChangePwdBtn;
+        protected global::System.Web.UI.WebControls.Panel pnlHomePwdAlert;
+        protected global::System.Web.UI.WebControls.Label lblHomePwdAlert;
         protected global::System.Web.UI.WebControls.Panel pnlHomeSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeBillSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeKitSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeAnalysisSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeIncidentSpeedAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeAssetRegistryAccess;
+        protected global::System.Web.UI.WebControls.Panel pnlHomeUserRegistrationAccess;
         protected global::System.Web.UI.WebControls.Panel pnlHomeNoAccess;
+        protected global::System.Web.UI.WebControls.Panel pnlModalPwdError;
+        protected global::System.Web.UI.WebControls.Label lblModalPwdError;
+        protected global::System.Web.UI.WebControls.TextBox txtCurrentPassword;
+        protected global::System.Web.UI.WebControls.TextBox txtNewPassword;
+        protected global::System.Web.UI.WebControls.TextBox txtConfirmNewPassword;
+        protected global::System.Web.UI.WebControls.Button btnSubmitChangePassword;
     }
 }

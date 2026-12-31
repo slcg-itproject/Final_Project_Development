@@ -380,5 +380,26 @@ BEGIN
 END;
 GO
 
+/* ============================================================================
+   4. LOGIN & RBAC PERFORMANCE INDEXES
+   ============================================================================ */
+IF OBJECT_ID('dbo.Member_Sign_Up', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Member_Sign_Up') AND name = 'IX_Member_Sign_Up_Login_Status_Cov')
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_Member_Sign_Up_Login_Status_Cov
+        ON dbo.Member_Sign_Up (Login_ID, U_Status)
+        INCLUDE (UPassword, NIC_Number, User_type, Clearance_level, Initials, SurName, NAVY_Official_Number, SLCG_Official_Number);
+END;
+GO
+
+IF OBJECT_ID('dbo.UserPagePermissions', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.UserPagePermissions') AND name = 'IX_UserPagePermissions_NIC_Cov')
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_UserPagePermissions_NIC_Cov
+        ON dbo.UserPagePermissions (NIC_Number)
+        INCLUDE (PageUrl, AllowAccess, AllowActions, ModifiedDate, CreatedDate);
+END;
+GO
+
 PRINT 'Remote_Sync_Asset_And_Documents_User_DB completed successfully.';
 GO

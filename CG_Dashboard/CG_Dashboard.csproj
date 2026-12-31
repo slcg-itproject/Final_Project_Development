@@ -208,6 +208,7 @@
     <Content Include="MinutesOfMeeting_View.aspx" />
     <Content Include="HolidayBungalow_Availability.aspx" />
     <Content Include="Asset_Management_Quick_Access.aspx" />
+    <Content Include="SLCG_User_Registration_Quick_Access.aspx" />
     <Content Include="Asset_Management_Registry.aspx" />
     <Content Include="Manage_User_Access.aspx" />
     <Content Include="Bar_Settlement_Recovery.aspx" />
@@ -2613,6 +2614,13 @@
     </Compile>
     <Compile Include="Asset_Management_Quick_Access.aspx.designer.cs">
       <DependentUpon>Asset_Management_Quick_Access.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_User_Registration_Quick_Access.aspx.cs">
+      <DependentUpon>SLCG_User_Registration_Quick_Access.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_User_Registration_Quick_Access.aspx.designer.cs">
+      <DependentUpon>SLCG_User_Registration_Quick_Access.aspx</DependentUpon>
     </Compile>
     <Compile Include="Asset_Management_Registry.aspx.cs">
       <DependentUpon>Asset_Management_Registry.aspx</DependentUpon>

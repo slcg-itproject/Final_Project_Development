@@ -32,6 +32,8 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Button btnProceedToApproval;
         protected global::System.Web.UI.WebControls.Panel pnlMemberManagementCard;
         protected global::System.Web.UI.WebControls.Panel pnlPendingRequests;
+        protected global::System.Web.UI.WebControls.Label lblPendingRequestsTitle;
+        protected global::System.Web.UI.WebControls.Panel pnlSystemUsersCard;
         protected global::System.Web.UI.WebControls.Label lblPendingRequestCount;
         protected global::System.Web.UI.WebControls.Button btnRefreshPending;
         protected global::System.Web.UI.WebControls.Panel pnlNoPendingRequests;
