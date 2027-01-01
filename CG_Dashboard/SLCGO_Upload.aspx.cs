@@ -80,6 +80,12 @@ namespace CG_Dashboard
                 topic = topic.Substring(0, 250);
             }
 
+            string subject = (txtSubject.Text ?? string.Empty).Trim();
+            if (subject.Length > 500)
+            {
+                subject = subject.Substring(0, 500);
+            }
+
             if (!fuPdfFile.HasFile || fuPdfFile.PostedFile == null || fuPdfFile.PostedFile.ContentLength <= 0)
             {
                 ShowAlert("Please choose a PDF file to upload.", false);
@@ -123,13 +129,14 @@ namespace CG_Dashboard
             using (var connection = new SqlConnection(ConnectionString))
             using (var command = new SqlCommand(@"
                 INSERT INTO dbo.SLCG_Generals_Uploads
-                    (Category, DocumentDate, Topic, OriginalFileName, StoredRelativePath, FileSizeBytes, UploadedByNIC, UploadedByName)
+                    (Category, DocumentDate, Topic, DocumentSubject, OriginalFileName, StoredRelativePath, FileSizeBytes, UploadedByNIC, UploadedByName)
                 VALUES
-                    ('SLCGO', @DocumentDate, @Topic, @OriginalFileName, @StoredRelativePath, @FileSizeBytes, @UploadedByNIC, @UploadedByName);",
+                    ('SLCGO', @DocumentDate, @Topic, @DocumentSubject, @OriginalFileName, @StoredRelativePath, @FileSizeBytes, @UploadedByNIC, @UploadedByName);",
                 connection))
             {
                 command.Parameters.Add("@DocumentDate", SqlDbType.Date).Value = documentDate.Date;
                 command.Parameters.Add("@Topic", SqlDbType.NVarChar, 250).Value = topic;
+                command.Parameters.Add("@DocumentSubject", SqlDbType.NVarChar, 500).Value = string.IsNullOrWhiteSpace(subject) ? (object)DBNull.Value : subject;
                 command.Parameters.Add("@OriginalFileName", SqlDbType.NVarChar, 260).Value = originalFileName;
                 command.Parameters.Add("@StoredRelativePath", SqlDbType.NVarChar, 500).Value = storedRelativePath;
                 command.Parameters.Add("@FileSizeBytes", SqlDbType.BigInt).Value = fileSize;
@@ -156,6 +163,7 @@ namespace CG_Dashboard
             string today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtUploadDate.Text = today;
             txtTopic.Text = "SLCGO " + today;
+            txtSubject.Text = string.Empty;
             txtSearchQuery.Text = string.Empty;
             txtSearchDate.Text = string.Empty;
 
@@ -306,6 +314,7 @@ namespace CG_Dashboard
                     UploadID,
                     DocumentDate,
                     Topic,
+                    ISNULL(DocumentSubject, N'') AS DocumentSubject,
                     OriginalFileName,
                     FileSizeBytes,
                     UploadedByNIC,
@@ -343,6 +352,7 @@ namespace CG_Dashboard
                     UploadID,
                     DocumentDate,
                     Topic,
+                    ISNULL(DocumentSubject, N'') AS DocumentSubject,
                     OriginalFileName,
                     FileSizeBytes,
                     UploadedByNIC,
@@ -350,7 +360,7 @@ namespace CG_Dashboard
                     UploadedUtc
                 FROM dbo.SLCG_Generals_Uploads
                 WHERE Category = 'SLCGO'
-                  AND (@SearchQuery IS NULL OR Topic LIKE N'%' + @SearchQuery + N'%' OR OriginalFileName LIKE N'%' + @SearchQuery + N'%')
+                  AND (@SearchQuery IS NULL OR Topic LIKE N'%' + @SearchQuery + N'%' OR ISNULL(DocumentSubject, N'') LIKE N'%' + @SearchQuery + N'%' OR OriginalFileName LIKE N'%' + @SearchQuery + N'%')
                   AND (@SearchDate IS NULL OR DocumentDate = @SearchDate)
                 ORDER BY DocumentDate DESC, UploadID DESC;";
 
@@ -456,6 +466,11 @@ namespace CG_Dashboard
                     BEGIN
                         ALTER TABLE dbo.SLCG_Generals_Uploads
                         ADD Category NVARCHAR(50) NOT NULL CONSTRAINT DF_SLCG_Generals_Uploads_Category DEFAULT 'Generals';
+                    END
+                    IF COL_LENGTH('dbo.SLCG_Generals_Uploads', 'DocumentSubject') IS NULL
+                    BEGIN
+                        ALTER TABLE dbo.SLCG_Generals_Uploads
+                        ADD DocumentSubject NVARCHAR(500) NULL;
                     END
                     IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.SLCG_Generals_Uploads') AND name = 'IX_SLCG_Generals_Uploads_Cat_DocDate')
                     BEGIN

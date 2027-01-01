@@ -26,6 +26,8 @@ namespace CG_Dashboard
                   AccessControlService.HasAccess("/CoastGuardGenerals_Upload.aspx") ||
                   AccessControlService.HasAccess("/DailySignals_View.aspx") ||
                   AccessControlService.HasAccess("/DailySignals_Upload.aspx") ||
+                  AccessControlService.HasAccess("/SLCGO_View.aspx") ||
+                  AccessControlService.HasAccess("/SLCGO_Upload.aspx") ||
                   AccessControlService.HasAccess("/SLCG_Generals_Memos.aspx")))
             {
                 context.Response.StatusCode = 403;
@@ -35,9 +37,13 @@ namespace CG_Dashboard
 
             string query = (context.Request.QueryString["q"] ?? string.Empty).Trim();
             string rawDate = (context.Request.QueryString["date"] ?? string.Empty).Trim();
-            string category = string.Equals(context.Request.QueryString["cat"], "DailySignals", StringComparison.OrdinalIgnoreCase)
-                ? "DailySignals"
-                : "Generals";
+            string rawCat = (context.Request.QueryString["cat"] ?? string.Empty).Trim();
+            string category = "Generals";
+            if (string.Equals(rawCat, "DailySignals", StringComparison.OrdinalIgnoreCase)) category = "DailySignals";
+            else if (string.Equals(rawCat, "SLCGO", StringComparison.OrdinalIgnoreCase)) category = "SLCGO";
+            else if (string.Equals(rawCat, "Memorandums", StringComparison.OrdinalIgnoreCase)) category = "Memorandums";
+            else if (string.Equals(rawCat, "FormsAndDocuments", StringComparison.OrdinalIgnoreCase)) category = "FormsAndDocuments";
+            else if (string.Equals(rawCat, "MinutesOfMeeting", StringComparison.OrdinalIgnoreCase)) category = "MinutesOfMeeting";
 
             DateTime parsedDate;
             DateTime? searchDate = null;
@@ -61,10 +67,16 @@ namespace CG_Dashboard
                 const string sql = @"
                     IF OBJECT_ID('dbo.SLCG_Generals_Uploads', 'U') IS NOT NULL
                     BEGIN
+                        IF COL_LENGTH('dbo.SLCG_Generals_Uploads', 'DocumentSubject') IS NULL
+                        BEGIN
+                            ALTER TABLE dbo.SLCG_Generals_Uploads ADD DocumentSubject NVARCHAR(500) NULL;
+                        END
+
                         SELECT TOP 50
                             UploadID,
                             DocumentDate,
                             Topic,
+                            ISNULL(DocumentSubject, N'') AS DocumentSubject,
                             OriginalFileName,
                             FileSizeBytes,
                             UploadedByNIC,
@@ -74,6 +86,7 @@ namespace CG_Dashboard
                         WHERE Category = @Category
                           AND (@SearchQuery IS NULL
                                OR Topic LIKE N'%' + @SearchQuery + N'%'
+                               OR ISNULL(DocumentSubject, N'') LIKE N'%' + @SearchQuery + N'%'
                                OR OriginalFileName LIKE N'%' + @SearchQuery + N'%'
                                OR CONVERT(VARCHAR(10), DocumentDate, 120) LIKE '%' + @SearchQuery + '%'
                                OR ISNULL(UploadedByName, N'') LIKE N'%' + @SearchQuery + N'%'
@@ -116,6 +129,7 @@ namespace CG_Dashboard
                                 id = Convert.ToInt32(reader["UploadID"]),
                                 date = docDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                                 topic = Convert.ToString(reader["Topic"]),
+                                subject = Convert.ToString(reader["DocumentSubject"]),
                                 fileName = Convert.ToString(reader["OriginalFileName"]),
                                 fileSize = FormatFileSize(sizeBytes),
                                 uploadedBy = uploadedBy,

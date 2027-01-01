@@ -147,6 +147,15 @@
                                     </div>
                                 </label>
                             </div>
+                            <div class="col-md-6 col-lg-3 mb-2">
+                                <label class="d-flex align-items-center p-3 border rounded bg-light mb-0 h-100" style="cursor:pointer;">
+                                    <asp:CheckBox ID="chkModAnalysisDashboard" runat="server" AutoPostBack="true" OnCheckedChanged="ModuleSelection_CheckedChanged" CssClass="mr-3" />
+                                    <div>
+                                        <div class="font-weight-bold text-dark"><i class="fas fa-chart-line text-info mr-1"></i> Analysis &amp; Dashboard</div>
+                                        <small class="text-muted">Cadre Details &amp; Strength Decision Support Dashboard</small>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
                     </div>
 
@@ -240,6 +249,16 @@
                             <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleAssetRegistry.ClientID %>">Asset Registry Role *</label>
                             <asp:DropDownList ID="ddlRoleAssetRegistry" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
                             <small class="text-muted d-block mt-1"><asp:Label ID="lblDescAssetRegistry" runat="server" /></small>
+                        </asp:Panel>
+
+                        <asp:Panel ID="pnlConfigAnalysisDashboard" runat="server" Visible="false" CssClass="p-3 rounded border bg-light mb-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-chart-line text-info mr-2"></i>
+                                <strong class="text-dark">Analysis &amp; Dashboard</strong>
+                            </div>
+                            <label class="small font-weight-bold text-muted d-block mb-1" for="<%= ddlRoleAnalysisDashboard.ClientID %>">Analysis &amp; Dashboard Role *</label>
+                            <asp:DropDownList ID="ddlRoleAnalysisDashboard" runat="server" CssClass="form-control w-100" AutoPostBack="true" OnSelectedIndexChanged="ModuleRole_SelectedIndexChanged" />
+                            <small class="text-muted d-block mt-1"><asp:Label ID="lblDescAnalysisDashboard" runat="server" /></small>
                         </asp:Panel>
 
                         <div class="d-flex justify-content-end">

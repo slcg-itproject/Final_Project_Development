@@ -7,6 +7,7 @@
         protected global::System.Web.UI.WebControls.Label lblAlertMessage;
         protected global::System.Web.UI.WebControls.TextBox txtUploadDate;
         protected global::System.Web.UI.WebControls.TextBox txtTopic;
+        protected global::System.Web.UI.WebControls.TextBox txtSubject;
         protected global::System.Web.UI.WebControls.FileUpload fuPdfFile;
         protected global::System.Web.UI.WebControls.Button btnUpload;
         protected global::System.Web.UI.WebControls.Label lblResultCount;

@@ -80,6 +80,11 @@ namespace CG_Dashboard
             var table = QueryUploads(@"
                 IF OBJECT_ID('dbo.SLCG_Generals_Uploads', 'U') IS NOT NULL
                 BEGIN
+                    IF COL_LENGTH('dbo.SLCG_Generals_Uploads', 'DocumentSubject') IS NULL
+                    BEGIN
+                        ALTER TABLE dbo.SLCG_Generals_Uploads ADD DocumentSubject NVARCHAR(500) NULL;
+                    END
+
                     DECLARE @LatestDate DATE = (
                         SELECT MAX(DocumentDate)
                         FROM dbo.SLCG_Generals_Uploads
@@ -90,6 +95,7 @@ namespace CG_Dashboard
                         UploadID,
                         DocumentDate,
                         Topic,
+                        ISNULL(DocumentSubject, N'') AS DocumentSubject,
                         OriginalFileName,
                         FileSizeBytes,
                         UploadedByNIC,
@@ -129,6 +135,7 @@ namespace CG_Dashboard
                         UploadID,
                         DocumentDate,
                         Topic,
+                        ISNULL(DocumentSubject, N'') AS DocumentSubject,
                         OriginalFileName,
                         FileSizeBytes,
                         UploadedByNIC,
@@ -211,6 +218,7 @@ namespace CG_Dashboard
                         UploadID,
                         DocumentDate,
                         Topic,
+                        ISNULL(DocumentSubject, N'') AS DocumentSubject,
                         OriginalFileName,
                         FileSizeBytes,
                         UploadedByNIC,
@@ -218,7 +226,7 @@ namespace CG_Dashboard
                         UploadedUtc
                     FROM dbo.SLCG_Generals_Uploads
                     WHERE Category = 'SLCGO'
-                      AND (@SearchQuery IS NULL OR Topic LIKE N'%' + @SearchQuery + N'%' OR OriginalFileName LIKE N'%' + @SearchQuery + N'%')
+                      AND (@SearchQuery IS NULL OR Topic LIKE N'%' + @SearchQuery + N'%' OR ISNULL(DocumentSubject, N'') LIKE N'%' + @SearchQuery + N'%' OR OriginalFileName LIKE N'%' + @SearchQuery + N'%')
                       AND (@SearchDate IS NULL OR DocumentDate = @SearchDate)
                     ORDER BY DocumentDate DESC, UploadID DESC;
                 END",

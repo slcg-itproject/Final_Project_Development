@@ -13,6 +13,11 @@ namespace CG_Dashboard
                 Response.Redirect("~/UserLogin.aspx");
                 return;
             }
+            if (!PermissionManager.CanAccessUrlForCurrentUser("Analysis_Dashboard_Quick_Access.aspx"))
+            {
+                Response.Redirect("~/AccessDenied.aspx");
+                return;
+            }
 
             if (!IsPostBack)
             {

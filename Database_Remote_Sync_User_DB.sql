@@ -37,6 +37,13 @@ BEGIN
 END
 GO
 
+IF COL_LENGTH('dbo.SLCG_Generals_Uploads', 'DocumentSubject') IS NULL
+BEGIN
+    ALTER TABLE dbo.SLCG_Generals_Uploads
+    ADD DocumentSubject NVARCHAR(500) NULL;
+END
+GO
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.SLCG_Generals_Uploads') AND name = 'IX_SLCG_Generals_Uploads_DocDate')
 BEGIN
     CREATE INDEX IX_SLCG_Generals_Uploads_DocDate

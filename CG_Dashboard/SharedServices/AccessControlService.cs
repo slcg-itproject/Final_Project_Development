@@ -47,13 +47,6 @@ namespace CG_Dashboard
             { "/HolidayBungalow_Availability.aspx", new Grant(true, false) },
             { "/UserLogin.aspx", new Grant(true, true) },
             { "/UserSignup.aspx", new Grant(true, true) },
-            { "/SLCG_User_Registration_Quick_Access.aspx", new Grant(true, true) },
-            { "/SLCG_Person_Registration.aspx", new Grant(true, true) },
-            { "/SLCG_Person_Registration_Admin.aspx", new Grant(true, true) },
-            { "/SLCG_Person_Search.aspx", new Grant(true, true) },
-            { "/SLCG_Print_ID.aspx", new Grant(true, true) },
-            { "/SLCG_Training_Details.aspx", new Grant(true, true) },
-            { "/SLCG_View_Training_Details.aspx", new Grant(true, true) },
             { "/AccessDenied.aspx", new Grant(true, false) }
         };
 
@@ -394,13 +387,6 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
             if (key == null) return false;
             if (key.Equals("/UserLogin.aspx", StringComparison.OrdinalIgnoreCase) ||
                 key.Equals("/UserSignup.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_User_Registration_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Person_Registration.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Person_Registration_Admin.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Person_Search.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Print_ID.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
                 key.Equals("/AccessDenied.aspx", StringComparison.OrdinalIgnoreCase)) return true;
             if (IsQuickActivationUrl(url))
             {
@@ -459,6 +445,26 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                            HasAccess("/Kit_Adjust_Stock.aspx") ||
                            BaselineFor(key).Access;
                 }
+                if (key.Equals("/Analysis_Dashboard_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase))
+                {
+                    Grant hubGrant;
+                    if (snapshot.Grants.TryGetValue(key, out hubGrant) && hubGrant.Access)
+                        return true;
+                    return HasAccess("/Cadre_Details.aspx");
+                }
+                if (key.Equals("/SLCG_User_Registration_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Person_Registration.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Person_Registration_Admin.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Person_Search.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Print_ID.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase))
+                {
+                    Grant regGrant;
+                    if (snapshot.Grants.TryGetValue(key, out regGrant) && regGrant.Access)
+                        return true;
+                    return SLCG_User_Registration_Quick_Access.HasAnyModuleAccess(snapshot.Nic);
+                }
                 if (key.Equals("/Bar_Settlement_Recovery.aspx?bar=Officers", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(ExtractQueryParam(url, "mode"), "myrecovery", StringComparison.OrdinalIgnoreCase))
                 {
@@ -482,14 +488,7 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
             var key = NormalizeUrl(url);
             if (key == null || !HasAccess(url)) return false;
             if (key.Equals("/UserLogin.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/UserSignup.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_User_Registration_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Person_Registration.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Person_Registration_Admin.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Person_Search.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Print_ID.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase)) return true;
+                key.Equals("/UserSignup.aspx", StringComparison.OrdinalIgnoreCase)) return true;
             if (IsQuickActivationUrl(url)) return true;
             try
             {
@@ -508,6 +507,25 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                 {
                     return HasFeatureGrant("/HolidayBungalow_Admin") ||
                            HasAccess("/CoastGuardGenerals_Upload.aspx");
+                }
+                if (key.Equals("/Analysis_Dashboard_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase))
+                {
+                    Grant hubGrant;
+                    if (snapshot.Grants.TryGetValue(key, out hubGrant) && hubGrant.Access)
+                        return true;
+                    return HasAccess("/Cadre_Details.aspx");
+                }
+                if (key.Equals("/SLCG_User_Registration_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Person_Registration.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Person_Registration_Admin.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Person_Search.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Print_ID.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase))
+                {
+                    Grant regGrant;
+                    if (snapshot.Grants.TryGetValue(key, out regGrant)) return regGrant.Access && regGrant.Actions;
+                    return SLCG_User_Registration_Quick_Access.HasAnyModuleAccess(snapshot.Nic);
                 }
                 Grant grant;
                 if (snapshot.Grants.TryGetValue(key, out grant)) return grant.Access && grant.Actions;

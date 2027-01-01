@@ -33,6 +33,12 @@ namespace CG_Dashboard
                 return;
             }
 
+            if (!PermissionManager.CanAccessUrlForCurrentUser("Cadre_Details.aspx"))
+            {
+                Response.Redirect("~/AccessDenied.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 ddlAvailability.SelectedValue = "ACTIVE_SLCG";
@@ -352,7 +358,7 @@ namespace CG_Dashboard
             var serializer = new JavaScriptSerializer();
 
             string nic = (Session["NIC_Number"] as string ?? string.Empty).Trim();
-            if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
+            if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic) || !AccessControlService.HasAccess("/Cadre_Details.aspx"))
             {
                 Response.StatusCode = 401;
                 Response.Write("{\"ok\":false,\"error\":\"Unauthorized\"}");

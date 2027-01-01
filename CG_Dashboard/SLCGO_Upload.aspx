@@ -218,11 +218,17 @@
                         </label>
                         <asp:TextBox ID="txtUploadDate" runat="server" TextMode="Date" CssClass="form-control cg-input"></asp:TextBox>
                     </div>
-                    <div class="col-md-9 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label for="<%= txtTopic.ClientID %>" class="cg-form-label">
-                            Topic <span class="text-danger">*</span>
+                            SLCGO No. / Title <span class="text-danger">*</span>
                         </label>
                         <asp:TextBox ID="txtTopic" runat="server" CssClass="form-control cg-input" MaxLength="250" placeholder="SLCGO YYYY-MM-DD"></asp:TextBox>
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label for="<%= txtSubject.ClientID %>" class="cg-form-label">
+                            Topic / Subject of Document
+                        </label>
+                        <asp:TextBox ID="txtSubject" runat="server" CssClass="form-control cg-input" MaxLength="500" placeholder="Enter topic / subject of the uploaded document"></asp:TextBox>
                     </div>
                 </div>
 
@@ -304,6 +310,9 @@
                             <asp:TemplateField HeaderText="Topic &amp; Document">
                                 <ItemTemplate>
                                     <div class="cg-topic-title"><%# Server.HtmlEncode(Convert.ToString(Eval("Topic"))) %></div>
+                                    <asp:PlaceHolder runat="server" Visible='<%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("DocumentSubject"))) %>'>
+                                        <div class="small font-weight-bold text-primary mb-1"><%# Server.HtmlEncode(Convert.ToString(Eval("DocumentSubject"))) %></div>
+                                    </asp:PlaceHolder>
                                     <div class="cg-file-meta">
                                         <i class="fas fa-file-pdf text-danger mr-1"></i><%# Server.HtmlEncode(Convert.ToString(Eval("OriginalFileName"))) %>
                                         &middot; <%# FormatFileSize(Eval("FileSizeBytes")) %>
@@ -379,6 +388,9 @@
                         <asp:TemplateField HeaderText="Topic &amp; Document">
                             <ItemTemplate>
                                 <div class="cg-topic-title"><%# Server.HtmlEncode(Convert.ToString(Eval("Topic"))) %></div>
+                                <asp:PlaceHolder runat="server" Visible='<%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("DocumentSubject"))) %>'>
+                                    <div class="small font-weight-bold text-primary mb-1"><%# Server.HtmlEncode(Convert.ToString(Eval("DocumentSubject"))) %></div>
+                                </asp:PlaceHolder>
                                 <div class="cg-file-meta">
                                     <i class="fas fa-file-pdf text-danger mr-1"></i><%# Server.HtmlEncode(Convert.ToString(Eval("OriginalFileName"))) %>
                                     &middot; <%# FormatFileSize(Eval("FileSizeBytes")) %>
@@ -664,13 +676,19 @@
                         var divTopic = document.createElement('div');
                         divTopic.className = 'cg-topic-title';
                         divTopic.textContent = item.topic || '';
+                        tdTopic.appendChild(divTopic);
+                        if (item.subject) {
+                            var divSubject = document.createElement('div');
+                            divSubject.className = 'small font-weight-bold text-primary mb-1';
+                            divSubject.textContent = item.subject;
+                            tdTopic.appendChild(divSubject);
+                        }
                         var divMeta = document.createElement('div');
                         divMeta.className = 'cg-file-meta';
                         var pdfIcon = document.createElement('i');
                         pdfIcon.className = 'fas fa-file-pdf text-danger mr-1';
                         divMeta.appendChild(pdfIcon);
                         divMeta.appendChild(document.createTextNode((item.fileName || '') + ' \u00B7 ' + (item.fileSize || '')));
-                        tdTopic.appendChild(divTopic);
                         tdTopic.appendChild(divMeta);
 
                         var tdUser = document.createElement('td');

@@ -45,6 +45,10 @@ namespace CG_Dashboard {
         protected global::System.Web.UI.WebControls.Panel pnlConfigAssetRegistry;
         protected global::System.Web.UI.WebControls.DropDownList ddlRoleAssetRegistry;
         protected global::System.Web.UI.WebControls.Label lblDescAssetRegistry;
+        protected global::System.Web.UI.WebControls.CheckBox chkModAnalysisDashboard;
+        protected global::System.Web.UI.WebControls.Panel pnlConfigAnalysisDashboard;
+        protected global::System.Web.UI.WebControls.DropDownList ddlRoleAnalysisDashboard;
+        protected global::System.Web.UI.WebControls.Label lblDescAnalysisDashboard;
         protected global::System.Web.UI.WebControls.Panel pnlNoModuleSelected;
         protected global::System.Web.UI.WebControls.Panel pnlRoleConfigSection;
         protected global::System.Web.UI.WebControls.Panel pnlConfigBar;

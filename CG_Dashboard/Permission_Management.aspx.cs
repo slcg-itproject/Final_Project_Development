@@ -78,7 +78,9 @@ namespace CG_Dashboard
             { "MinutesOfMeeting_Delete", "SLCG Generals / Signal / Memos Admin" },
             { "HolidayBungalow_Admin", "SLCG Generals / Signal / Memos Admin" },
             { "Asset_Management_Registry.aspx", "Asset Management Registry" },
-            { "Asset_Total_View", "Asset Management Registry" }
+            { "Asset_Total_View", "Asset Management Registry" },
+            { "Analysis_Dashboard_Quick_Access.aspx", "Analysis & Dashboard" },
+            { "Cadre_Details.aspx", "Analysis & Dashboard" }
         };
 
         protected override void OnPreRender(EventArgs e)
@@ -431,6 +433,11 @@ END";
             {
                 list.Add(new PageItem { PageName = "Asset Management Registry (Department View & Edit)", PageUrl = "/Asset_Management_Registry.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Asset Management Registry (Director Total View - All Departments)", PageUrl = "/Asset_Total_View", DepartmentName = moduleName });
+            }
+            else if (string.Equals(moduleName, "Analysis & Dashboard", StringComparison.OrdinalIgnoreCase))
+            {
+                list.Add(new PageItem { PageName = "Analysis & Dashboard Hub", PageUrl = "/Analysis_Dashboard_Quick_Access.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Cadre Details & Strength Decision Support Dashboard", PageUrl = "/Cadre_Details.aspx", DepartmentName = moduleName });
             }
             return list;
         }
@@ -844,6 +851,18 @@ END";
                             Tuple.Create("/Asset_Management_Registry.aspx", "Asset Management Registry (Department View & Edit)", true, false),
                             Tuple.Create("/Asset_Total_View", "Asset Management Registry (Director Total View - All Departments)", true, false)
                         }
+                    },
+                    new
+                    {
+                        Name = "Analysis & Dashboard Viewer",
+                        Module = "Analysis & Dashboard",
+                        Desc = "Access Analysis & Dashboard Hub and Cadre Details Decision Support Dashboard",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/Analysis_Dashboard_Quick_Access.aspx", "Analysis & Dashboard Hub", true, true),
+                            Tuple.Create("/Cadre_Details.aspx", "Cadre Details & Strength Decision Support Dashboard", true, true)
+                        }
                     }
                 };
 
@@ -960,6 +979,15 @@ END";
                     ConfigPanel = pnlConfigAssetRegistry,
                     RoleDropDown = ddlRoleAssetRegistry,
                     DescLabel = lblDescAssetRegistry
+                },
+                new AssignModuleSpec
+                {
+                    ModuleName = "Analysis & Dashboard",
+                    DisplayName = "Analysis & Dashboard",
+                    ModuleCheckBox = chkModAnalysisDashboard,
+                    ConfigPanel = pnlConfigAnalysisDashboard,
+                    RoleDropDown = ddlRoleAnalysisDashboard,
+                    DescLabel = lblDescAnalysisDashboard
                 }
             };
         }

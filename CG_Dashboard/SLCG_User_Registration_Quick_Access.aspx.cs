@@ -15,6 +15,11 @@ namespace CG_Dashboard
                 Response.Redirect("~/UserLogin.aspx");
                 return;
             }
+            if (!PermissionManager.CanAccessUrlForCurrentUser("SLCG_User_Registration_Quick_Access.aspx"))
+            {
+                Response.Redirect("~/AccessDenied.aspx");
+                return;
+            }
 
             bool isAdmin = AccessControlService.IsAdministratorForCurrentUser();
             divRegisterCard.Visible = CanUseFeature(nic, "register");
@@ -25,9 +30,13 @@ namespace CG_Dashboard
             divAdminCard.Visible = isAdmin;
         }
 
-        public static string GetUserModuleAccess(string nic)
+        public static bool HasAnyModuleAccess(string nic)
         {
-            if (AccessControlService.IsAdministratorForCurrentUser()) return "Admin";
+            return !string.IsNullOrWhiteSpace(GetAssignedAccessLevel(nic));
+        }
+
+        private static string GetAssignedAccessLevel(string nic)
+        {
             if (string.IsNullOrWhiteSpace(nic)) return string.Empty;
 
             try
@@ -39,6 +48,7 @@ namespace CG_Dashboard
                 using (var cmd = new SqlCommand(
                     "SELECT TOP 1 AccessLevel FROM dbo.SLCG_Registration_User_Access WHERE UPPER(LTRIM(RTRIM(UserNIC))) = UPPER(LTRIM(RTRIM(@NIC)));", con))
                 {
+                    cmd.CommandTimeout = 5;
                     cmd.Parameters.AddWithValue("@NIC", nic.Trim());
                     con.Open();
                     object val = cmd.ExecuteScalar();
@@ -49,6 +59,12 @@ namespace CG_Dashboard
             {
                 return string.Empty;
             }
+        }
+
+        public static string GetUserModuleAccess(string nic)
+        {
+            if (AccessControlService.IsAdministratorForCurrentUser()) return "Admin";
+            return GetAssignedAccessLevel(nic);
         }
 
         public static bool CanUseFeature(string nic, string feature)
