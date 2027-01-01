@@ -50,7 +50,6 @@ namespace CG_Dashboard
             {
                 if (IsIndividualView) return false;
                 return AccessControlService.HasFeatureGrant("/HolidayBungalow_Admin") ||
-                       AccessControlService.HasAccess("/CoastGuardGenerals_Upload.aspx") ||
                        AccessControlService.IsAdministratorForCurrentUser();
             }
         }

@@ -28,6 +28,12 @@ namespace CG_Dashboard
                   AccessControlService.HasAccess("/DailySignals_Upload.aspx") ||
                   AccessControlService.HasAccess("/SLCGO_View.aspx") ||
                   AccessControlService.HasAccess("/SLCGO_Upload.aspx") ||
+                  AccessControlService.HasAccess("/Memorandums_View.aspx") ||
+                  AccessControlService.HasAccess("/Memorandums_Upload.aspx") ||
+                  AccessControlService.HasAccess("/FormsAndDocuments_View.aspx") ||
+                  AccessControlService.HasAccess("/FormsAndDocuments_Upload.aspx") ||
+                  AccessControlService.HasAccess("/MinutesOfMeeting_View.aspx") ||
+                  AccessControlService.HasAccess("/MinutesOfMeeting_Upload.aspx") ||
                   AccessControlService.HasAccess("/SLCG_Generals_Memos.aspx")))
             {
                 context.Response.StatusCode = 403;

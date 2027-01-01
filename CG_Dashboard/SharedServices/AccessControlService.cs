@@ -176,8 +176,9 @@ namespace CG_Dashboard
             if (requestSnapshot != null && string.Equals(requestSnapshot.Nic, nic, StringComparison.OrdinalIgnoreCase))
                 return requestSnapshot;
             var cached = context.Session["SLCG_RbacSnapshot"] as Snapshot;
-            if (cached != null && string.Equals(cached.Nic, nic, StringComparison.OrdinalIgnoreCase) &&
-                DateTime.UtcNow - cached.LoadedUtc < TimeSpan.FromSeconds(120))
+            if (cached != null && cached.Active &&
+                string.Equals(cached.Nic, nic, StringComparison.OrdinalIgnoreCase) &&
+                DateTime.UtcNow - cached.LoadedUtc < TimeSpan.FromSeconds(15))
             {
                 context.Items["SLCG_RbacSnapshot"] = cached;
                 return cached;
@@ -505,8 +506,7 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                 }
                 if (key.Equals("/HolidayBungalow_Availability.aspx", StringComparison.OrdinalIgnoreCase))
                 {
-                    return HasFeatureGrant("/HolidayBungalow_Admin") ||
-                           HasAccess("/CoastGuardGenerals_Upload.aspx");
+                    return HasFeatureGrant("/HolidayBungalow_Admin");
                 }
                 if (key.Equals("/Analysis_Dashboard_Quick_Access.aspx", StringComparison.OrdinalIgnoreCase))
                 {
@@ -548,13 +548,13 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
         {
             if (string.IsNullOrWhiteSpace(value)) return false;
             if (string.Equals(value, "ddlBillPaperSize", StringComparison.OrdinalIgnoreCase) ||
-                Regex.IsMatch(value, @"^(btnPrevMonth|btnNextMonth|btnCurrentMonth|lnkBungalowAll|lnkBungalowPill|lnkBungalowNeraly|lnkBungalowKethaki|lnkBungalowOluvil|btnFilterAssets|btnClearFilter|lnkTabAssets|lnkTabAdmin)$", RegexOptions.IgnoreCase))
+                Regex.IsMatch(value, @"^(btnPrevMonth|btnNextMonth|btnCurrentMonth|lnkBungalowAll|lnkBungalowPill|lnkBungalowNeraly|lnkBungalowKethaki|lnkBungalowOluvil|btnFilterAssets|btnClearFilter|lnkTabAssets|lnkTabAdmin|btnResetSearch|btnTopOfficers|btnTopSailors|btnTopBases|btnTopShips|btnSpeedShipsCraft|btnSpeedEstablishments|ddlAvailability|ddlBaseFilter|ddlCategoryFilter|btnResetFilters|btnCloseModalX|btnCloseModalFooter|btnModalSearch|btnRefresh|btnBackToHub|btnBackFromAdmin)$", RegexOptions.IgnoreCase))
                 return true;
             var text = value.ToLowerInvariant();
             if (Regex.IsMatch(text, @"(save|insert|update|delete|remove|submit|approve|reject|activate|deactivate|suspend|issue|create|upload|import|synchroni[sz]e|complete|settle|authorize|assign|transfer|return|dispose|purchase|recover|pay)", RegexOptions.IgnoreCase))
                 return false;
-            return Regex.IsMatch(text, @"(^|[^a-z])(search|find|filter|view|print|export|download|refresh|clear|back|next|previous|page|sort|select|lookup|load|cancel|close|navigate)([^a-z]|$)") ||
-                   Regex.IsMatch(text, @"^(btn|lnk|cmd|button|linkbutton)?(search|find|filter|view|print|export|download|refresh|clear|back|next|previous|page|sort|select|lookup|load|cancel|close)", RegexOptions.IgnoreCase);
+            return Regex.IsMatch(text, @"(^|[^a-z])(search|find|filter|view|print|export|download|refresh|clear|reset|back|next|previous|page|sort|select|lookup|load|cancel|close|navigate)([^a-z]|$)") ||
+                   Regex.IsMatch(text, @"^(btn|lnk|cmd|button|linkbutton)?(search|find|filter|view|print|export|download|refresh|clear|reset|back|next|previous|page|sort|select|lookup|load|cancel|close)", RegexOptions.IgnoreCase);
         }
 
         private static bool IsMasterNavigation(Control control)

@@ -187,6 +187,70 @@ namespace CG_Dashboard
             ClearSearchResults();
         }
 
+        protected void btnConfirmEdit_Click(object sender, EventArgs e)
+        {
+            string password = txtEditPassword.Text ?? string.Empty;
+            string rawId = hdnEditUploadId.Value;
+            string newTopic = (txtEditTopic.Text ?? string.Empty).Trim();
+            string newSubject = (txtEditSubject.Text ?? string.Empty).Trim();
+
+            txtEditPassword.Text = string.Empty;
+            hdnEditUploadId.Value = string.Empty;
+
+            int uploadId;
+            if (!int.TryParse(rawId, out uploadId) || uploadId <= 0)
+            {
+                ShowAlert("Invalid upload selected for editing.", false);
+                RebindCurrentView();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(newTopic))
+            {
+                ShowAlert("SLCGO No. / Title is required.", false);
+                RebindCurrentView();
+                return;
+            }
+            if (newTopic.Length > 250) newTopic = newTopic.Substring(0, 250);
+            if (newSubject.Length > 500) newSubject = newSubject.Substring(0, 500);
+
+            string pwdError;
+            if (!PermissionManager.VerifyActiveUserPassword(
+                    Session["NIC_Number"] as string,
+                    Session["Login_ID"] as string,
+                    password,
+                    out pwdError))
+            {
+                ShowAlert(string.IsNullOrWhiteSpace(pwdError) ? "Password verification failed. Changes were not saved." : pwdError, false);
+                RebindCurrentView();
+                return;
+            }
+
+            int rowsAffected;
+            using (var connection = new SqlConnection(ConnectionString))
+            using (var cmd = new SqlCommand(@"
+                UPDATE dbo.SLCG_Generals_Uploads
+                SET Topic = @Topic,
+                    DocumentSubject = @DocumentSubject
+                WHERE UploadID = @id AND Category = 'SLCGO';", connection))
+            {
+                cmd.Parameters.Add("@Topic", SqlDbType.NVarChar, 250).Value = newTopic;
+                cmd.Parameters.Add("@DocumentSubject", SqlDbType.NVarChar, 500).Value =
+                    string.IsNullOrWhiteSpace(newSubject) ? (object)DBNull.Value : newSubject;
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = uploadId;
+
+                connection.Open();
+                rowsAffected = cmd.ExecuteNonQuery();
+            }
+
+            if (rowsAffected > 0)
+                ShowAlert("Document topic / subject updated successfully: " + Server.HtmlEncode(newTopic), true);
+            else
+                ShowAlert("The selected PDF record was not found.", false);
+
+            RebindCurrentView();
+        }
+
         protected void btnConfirmDelete_Click(object sender, EventArgs e)
         {
             if (!CanDeleteDocument)

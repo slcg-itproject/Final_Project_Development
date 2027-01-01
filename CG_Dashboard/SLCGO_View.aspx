@@ -198,8 +198,8 @@
             <asp:Panel ID="pnlSearch" runat="server" DefaultButton="btnSearch" CssClass="cg-search-bar">
                 <div class="row align-items-end">
                     <div class="col-md-5 mb-2 mb-md-0">
-                        <label for="<%= txtSearchQuery.ClientID %>" class="cg-form-label small text-muted mb-1">Search Topic, File Name, Date, or Uploader</label>
-                        <asp:TextBox ID="txtSearchQuery" runat="server" CssClass="form-control cg-input" autocomplete="off" placeholder="Type topic, date (YYYY-MM-DD), file name..."></asp:TextBox>
+                        <label for="<%= txtSearchQuery.ClientID %>" class="cg-form-label small text-muted mb-1">Search Topic, Subject, File Name, or Date</label>
+                        <asp:TextBox ID="txtSearchQuery" runat="server" CssClass="form-control cg-input" autocomplete="off" placeholder="Type topic, subject, date (YYYY-MM-DD), file name..."></asp:TextBox>
                     </div>
                     <div class="col-md-3 mb-2 mb-md-0">
                         <label for="<%= txtSearchDate.ClientID %>" class="cg-form-label small text-muted mb-1">Filter by Date</label>
@@ -241,12 +241,6 @@
                                         <i class="fas fa-file-pdf text-danger mr-1"></i><%# Server.HtmlEncode(Convert.ToString(Eval("OriginalFileName"))) %>
                                         &middot; <%# FormatFileSize(Eval("FileSizeBytes")) %>
                                     </div>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Uploaded By" ItemStyle-Width="200px">
-                                <ItemTemplate>
-                                    <div class="font-weight-bold text-dark" style="font-size: 0.88rem;"><%# Server.HtmlEncode(Convert.ToString(Eval("UploadedByDisplay"))) %></div>
-                                    <div class="text-muted" style="font-size: 0.8rem;"><%# Eval("UploadedLocalTime", "{0:yyyy-MM-dd HH:mm}") %></div>
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="Document" ItemStyle-Width="175px" ItemStyle-CssClass="text-nowrap text-right" HeaderStyle-CssClass="text-right">
@@ -308,12 +302,6 @@
                                     <i class="fas fa-file-pdf text-danger mr-1"></i><%# Server.HtmlEncode(Convert.ToString(Eval("OriginalFileName"))) %>
                                     &middot; <%# FormatFileSize(Eval("FileSizeBytes")) %>
                                 </div>
-                            </ItemTemplate>
-                        </asp:TemplateField>
-                        <asp:TemplateField HeaderText="Uploaded By" ItemStyle-Width="200px">
-                            <ItemTemplate>
-                                <div class="font-weight-bold text-dark" style="font-size: 0.88rem;"><%# Server.HtmlEncode(Convert.ToString(Eval("UploadedByDisplay"))) %></div>
-                                <div class="text-muted" style="font-size: 0.8rem;"><%# Eval("UploadedLocalTime", "{0:yyyy-MM-dd HH:mm}") %></div>
                             </ItemTemplate>
                         </asp:TemplateField>
                         <asp:TemplateField HeaderText="Document" ItemStyle-Width="175px" ItemStyle-CssClass="text-nowrap text-right" HeaderStyle-CssClass="text-right">
@@ -391,12 +379,6 @@
                                                     </div>
                                                 </ItemTemplate>
                                             </asp:TemplateField>
-                                            <asp:TemplateField HeaderText="Uploaded By" ItemStyle-Width="200px">
-                                                <ItemTemplate>
-                                                    <div class="font-weight-bold text-dark" style="font-size: 0.88rem;"><%# Server.HtmlEncode(Convert.ToString(Eval("UploadedByDisplay"))) %></div>
-                                                    <div class="text-muted" style="font-size: 0.8rem;"><%# Eval("UploadedLocalTime", "{0:yyyy-MM-dd HH:mm}") %></div>
-                                                </ItemTemplate>
-                                            </asp:TemplateField>
                                             <asp:TemplateField HeaderText="Document" ItemStyle-Width="175px" ItemStyle-CssClass="text-nowrap text-right" HeaderStyle-CssClass="text-right">
                                                 <ItemTemplate>
                                                     <a href='<%# "CoastGuardGenerals_Document.ashx?id=" + Eval("UploadID") %>' target="_blank" rel="noopener noreferrer"
@@ -464,7 +446,7 @@
 
                 var table = document.createElement('table');
                 table.className = 'table cg-table mb-0';
-                table.innerHTML = '<thead><tr><th style="width:125px;">Date</th><th>Topic &amp; Document</th><th style="width:200px;">Uploaded By</th><th class="text-right" style="width:175px;">Document</th></tr></thead>';
+                table.innerHTML = '<thead><tr><th style="width:125px;">Date</th><th>Topic &amp; Document</th><th class="text-right" style="width:175px;">Document</th></tr></thead>';
                 var tbody = document.createElement('tbody');
 
                 items.forEach(function (item) {
@@ -495,18 +477,6 @@
                     divMeta.appendChild(document.createTextNode((item.fileName || '') + ' \u00B7 ' + (item.fileSize || '')));
                     tdTopic.appendChild(divMeta);
 
-                    var tdUser = document.createElement('td');
-                    var divUser = document.createElement('div');
-                    divUser.className = 'font-weight-bold text-dark';
-                    divUser.style.fontSize = '0.88rem';
-                    divUser.textContent = item.uploadedBy || '';
-                    var divTime = document.createElement('div');
-                    divTime.className = 'text-muted';
-                    divTime.style.fontSize = '0.8rem';
-                    divTime.textContent = item.uploadedAt || '';
-                    tdUser.appendChild(divUser);
-                    tdUser.appendChild(divTime);
-
                     var tdActions = document.createElement('td');
                     tdActions.className = 'text-nowrap text-right';
                     tdActions.appendChild(createActionLink(
@@ -528,7 +498,6 @@
 
                     tr.appendChild(tdDate);
                     tr.appendChild(tdTopic);
-                    tr.appendChild(tdUser);
                     tr.appendChild(tdActions);
                     tbody.appendChild(tr);
                 });

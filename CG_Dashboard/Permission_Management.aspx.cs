@@ -64,6 +64,12 @@ namespace CG_Dashboard
             { "Kit_Void_Transaction", "Kit Management System" },
 
             // SLCG Generals / Signal / Memos Admin
+            { "CoastGuardGenerals_View.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "DailySignals_View.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "SLCGO_View.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "Memorandums_View.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "FormsAndDocuments_View.aspx", "SLCG Generals / Signal / Memos Admin" },
+            { "MinutesOfMeeting_View.aspx", "SLCG Generals / Signal / Memos Admin" },
             { "CoastGuardGenerals_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
             { "DailySignals_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
             { "SLCGO_Upload.aspx", "SLCG Generals / Signal / Memos Admin" },
@@ -415,6 +421,12 @@ END";
             }
             else if (string.Equals(moduleName, "SLCG Generals / Signal / Memos Admin", StringComparison.OrdinalIgnoreCase))
             {
+                list.Add(new PageItem { PageName = "Coast Guard Generals (View Only)", PageUrl = "/CoastGuardGenerals_View.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Daily Signals (View Only)", PageUrl = "/DailySignals_View.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "SLCGO (View Only)", PageUrl = "/SLCGO_View.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Memorandums / Letters & Standing Orders (View Only)", PageUrl = "/Memorandums_View.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Forms and Other Documents (View Only)", PageUrl = "/FormsAndDocuments_View.aspx", DepartmentName = moduleName });
+                list.Add(new PageItem { PageName = "Minutes of the Meeting (View Only)", PageUrl = "/MinutesOfMeeting_View.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Coast Guard Generals (Upload & View)", PageUrl = "/CoastGuardGenerals_Upload.aspx", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Coast Guard Generals (Delete Facility)", PageUrl = "/CoastGuardGenerals_Delete", DepartmentName = moduleName });
                 list.Add(new PageItem { PageName = "Daily Signals (Upload & View)", PageUrl = "/DailySignals_Upload.aspx", DepartmentName = moduleName });
@@ -777,6 +789,22 @@ END";
                         {
                             Tuple.Create("/CoastGuardGenerals_Upload.aspx", "Coast Guard Generals (Upload & View)", true, true),
                             Tuple.Create("/DailySignals_Upload.aspx", "Daily Signals (Upload & View)", true, true)
+                        }
+                    },
+                    new
+                    {
+                        Name = "Viewer",
+                        Module = "SLCG Generals / Signal / Memos Admin",
+                        Desc = "View-only access to Coast Guard Generals, Daily Signals, SLCGO, Memorandums, Forms & Documents, and Minutes of the Meeting (no upload or delete)",
+                        IsAdmin = false,
+                        Funcs = new[]
+                        {
+                            Tuple.Create("/CoastGuardGenerals_View.aspx", "Coast Guard Generals (View Only)", true, false),
+                            Tuple.Create("/DailySignals_View.aspx", "Daily Signals (View Only)", true, false),
+                            Tuple.Create("/SLCGO_View.aspx", "SLCGO (View Only)", true, false),
+                            Tuple.Create("/Memorandums_View.aspx", "Memorandums / Letters & Standing Orders (View Only)", true, false),
+                            Tuple.Create("/FormsAndDocuments_View.aspx", "Forms and Other Documents (View Only)", true, false),
+                            Tuple.Create("/MinutesOfMeeting_View.aspx", "Minutes of the Meeting (View Only)", true, false)
                         }
                     },
                     new
@@ -1667,6 +1695,17 @@ ELSE
                                     cmdUp.Parameters.AddWithValue("@b", (f.Item2 && f.Item3) ? 1 : 0);
                                     cmdUp.Parameters.AddWithValue("@by", currentLogin);
                                     cmdUp.ExecuteNonQuery();
+                                }
+                            }
+
+                            if (chkModGeneralsAdmin == null || !chkModGeneralsAdmin.Checked)
+                            {
+                                using (var cmdRevokeBungalow = new SqlCommand(
+                                    "UPDATE dbo.UserPagePermissions SET AllowAccess = 0, AllowActions = 0, ModifiedBy = @by, ModifiedDate = GETDATE() WHERE NIC_Number = @nic AND PageUrl = N'/HolidayBungalow_Admin'", conn, tx))
+                                {
+                                    cmdRevokeBungalow.Parameters.AddWithValue("@nic", selectedNic);
+                                    cmdRevokeBungalow.Parameters.AddWithValue("@by", currentLogin);
+                                    cmdRevokeBungalow.ExecuteNonQuery();
                                 }
                             }
 

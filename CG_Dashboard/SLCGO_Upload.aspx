@@ -335,6 +335,16 @@
                                        class="btn btn-sm btn-outline-secondary cg-action-btn mr-1" title="Download PDF">
                                         <i class="fas fa-download"></i>
                                     </a>
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-info cg-action-btn mr-1"
+                                        title="Edit Topic / Subject"
+                                        data-upload-id='<%# Eval("UploadID") %>'
+                                        data-upload-topic='<%# Server.HtmlEncode(Convert.ToString(Eval("Topic"))) %>'
+                                        data-upload-subject='<%# Server.HtmlEncode(Convert.ToString(Eval("DocumentSubject"))) %>'
+                                        data-upload-file='<%# Server.HtmlEncode(Convert.ToString(Eval("OriginalFileName"))) %>'
+                                        onclick="cgOpenEditModal(this);">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
                                     <asp:PlaceHolder ID="phDeleteSearch" runat="server" Visible='<%# CanDeleteDocument %>'>
                                         <button type="button"
                                             class="btn btn-sm btn-outline-danger cg-action-btn"
@@ -413,6 +423,16 @@
                                    class="btn btn-sm btn-outline-secondary cg-action-btn mr-1" title="Download PDF">
                                     <i class="fas fa-download"></i>
                                 </a>
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-info cg-action-btn mr-1"
+                                    title="Edit Topic / Subject"
+                                    data-upload-id='<%# Eval("UploadID") %>'
+                                    data-upload-topic='<%# Server.HtmlEncode(Convert.ToString(Eval("Topic"))) %>'
+                                    data-upload-subject='<%# Server.HtmlEncode(Convert.ToString(Eval("DocumentSubject"))) %>'
+                                    data-upload-file='<%# Server.HtmlEncode(Convert.ToString(Eval("OriginalFileName"))) %>'
+                                    onclick="cgOpenEditModal(this);">
+                                    <i class="fas fa-edit"></i>
+                                </button>
                                 <asp:PlaceHolder ID="phDeleteLatest" runat="server" Visible='<%# CanDeleteDocument %>'>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-danger cg-action-btn"
@@ -429,6 +449,52 @@
                     </Columns>
                 </asp:GridView>
             </div>
+        </div>
+    </div>
+
+    <!-- Edit Topic / Subject Modal with Password Verification -->
+    <div class="modal fade" id="cgEditModal" tabindex="-1" role="dialog" aria-labelledby="cgEditModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <asp:Panel ID="pnlEditModal" runat="server" DefaultButton="btnConfirmEdit" CssClass="modal-content" style="border-radius: 14px; border: none; overflow: hidden;">
+                <div class="modal-header text-white" style="background: #0f5275;">
+                    <h5 class="modal-title font-weight-bold" id="cgEditModalLabel">
+                        <i class="fas fa-edit mr-2"></i>Edit Document Topic / Subject
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-4">
+                    <asp:HiddenField ID="hdnEditUploadId" runat="server" />
+                    <div class="p-2 px-3 mb-3 rounded bg-light border small text-secondary">
+                        <i class="fas fa-file-pdf text-danger mr-1"></i><span id="cgEditFileText" class="font-weight-bold text-dark"></span>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="<%= txtEditTopic.ClientID %>" class="cg-form-label">
+                            SLCGO No. / Title <span class="text-danger">*</span>
+                        </label>
+                        <asp:TextBox ID="txtEditTopic" runat="server" CssClass="form-control cg-input" MaxLength="250"></asp:TextBox>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="<%= txtEditSubject.ClientID %>" class="cg-form-label">
+                            Topic / Subject of Document
+                        </label>
+                        <asp:TextBox ID="txtEditSubject" runat="server" CssClass="form-control cg-input" MaxLength="500" placeholder="Enter topic / subject of the uploaded document"></asp:TextBox>
+                    </div>
+                    <div class="form-group mb-1">
+                        <label for="<%= txtEditPassword.ClientID %>" class="cg-form-label">
+                            Enter Your Password <span class="text-danger">*</span>
+                        </label>
+                        <asp:TextBox ID="txtEditPassword" runat="server" TextMode="Password" CssClass="form-control cg-input" autocomplete="new-password" placeholder="Enter your login password to confirm"></asp:TextBox>
+                        <small id="cgEditError" class="text-danger font-weight-bold d-none mt-1"></small>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary font-weight-bold" style="border-radius: 8px;" data-dismiss="modal">Cancel</button>
+                    <asp:Button ID="btnConfirmEdit" runat="server" Text="Verify &amp; Save" CssClass="btn cg-btn-primary font-weight-bold" style="border-radius: 8px;"
+                        OnClientClick="return cgValidateEditModal(this);" OnClick="btnConfirmEdit_Click" CausesValidation="false" />
+                </div>
+            </asp:Panel>
         </div>
     </div>
 
@@ -571,6 +637,58 @@
                 showClientError('');
                 if (btn) {
                     btn.value = 'Uploading...';
+                    setTimeout(function () { btn.disabled = true; }, 10);
+                }
+                return true;
+            };
+
+            var hdnEditId = document.getElementById('<%= hdnEditUploadId.ClientID %>');
+            var txtEditTop = document.getElementById('<%= txtEditTopic.ClientID %>');
+            var txtEditSubj = document.getElementById('<%= txtEditSubject.ClientID %>');
+            var txtEditPwd = document.getElementById('<%= txtEditPassword.ClientID %>');
+            var editFileEl = document.getElementById('cgEditFileText');
+            var editErrEl = document.getElementById('cgEditError');
+
+            window.cgOpenEditModal = function (el) {
+                if (!el || !hdnEditId) return;
+                hdnEditId.value = el.getAttribute('data-upload-id') || '';
+                if (txtEditTop) txtEditTop.value = el.getAttribute('data-upload-topic') || '';
+                if (txtEditSubj) txtEditSubj.value = el.getAttribute('data-upload-subject') || '';
+                if (editFileEl) editFileEl.textContent = el.getAttribute('data-upload-file') || '';
+                if (txtEditPwd) txtEditPwd.value = '';
+                if (editErrEl) {
+                    editErrEl.textContent = '';
+                    editErrEl.classList.add('d-none');
+                }
+                if (window.jQuery && jQuery.fn.modal) {
+                    jQuery('#cgEditModal').modal('show');
+                    setTimeout(function () { if (txtEditSubj) txtEditSubj.focus(); }, 250);
+                }
+            };
+
+            window.cgValidateEditModal = function (btn) {
+                if (!txtEditTop || !txtEditTop.value.trim()) {
+                    if (editErrEl) {
+                        editErrEl.textContent = 'SLCGO No. / Title is required.';
+                        editErrEl.classList.remove('d-none');
+                    }
+                    if (txtEditTop) txtEditTop.focus();
+                    return false;
+                }
+                if (!txtEditPwd || !txtEditPwd.value) {
+                    if (editErrEl) {
+                        editErrEl.textContent = 'Please enter your password to confirm changes.';
+                        editErrEl.classList.remove('d-none');
+                    }
+                    if (txtEditPwd) txtEditPwd.focus();
+                    return false;
+                }
+                if (editErrEl) {
+                    editErrEl.textContent = '';
+                    editErrEl.classList.add('d-none');
+                }
+                if (btn) {
+                    btn.value = 'Saving...';
                     setTimeout(function () { btn.disabled = true; }, 10);
                 }
                 return true;
@@ -721,6 +839,19 @@
                             '',
                             false
                         ));
+                        var editBtn = document.createElement('button');
+                        editBtn.type = 'button';
+                        editBtn.className = 'btn btn-sm btn-outline-info cg-action-btn mr-1';
+                        editBtn.title = 'Edit Topic / Subject';
+                        editBtn.setAttribute('data-upload-id', item.id);
+                        editBtn.setAttribute('data-upload-topic', item.topic || '');
+                        editBtn.setAttribute('data-upload-subject', item.subject || '');
+                        editBtn.setAttribute('data-upload-file', item.fileName || '');
+                        editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+                        editBtn.addEventListener('click', function () {
+                            window.cgOpenEditModal(editBtn);
+                        });
+                        tdActions.appendChild(editBtn);
                         if (canDeleteSignals) {
                             var delBtn = document.createElement('button');
                             delBtn.type = 'button';

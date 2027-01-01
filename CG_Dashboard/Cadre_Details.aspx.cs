@@ -86,9 +86,9 @@ namespace CG_Dashboard
         {
             string val = overrideVal ?? ddlAvailability.SelectedValue;
             if (string.Equals(val, "ACTIVE_SLCG", StringComparison.OrdinalIgnoreCase))
-                return "UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY,'')))) IN ('ON STATION', 'ACTIVE')";
+                return "UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY,'')))) IN ('ON STATION', 'ACTIVE', 'AVAILABLE')";
             if (string.Equals(val, "INACTIVE_SLCG", StringComparison.OrdinalIgnoreCase))
-                return "UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY,'')))) NOT IN ('ON STATION', 'ACTIVE')";
+                return "UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY,'')))) NOT IN ('ON STATION', 'ACTIVE', 'AVAILABLE')";
             return "";
         }
 
@@ -351,6 +351,22 @@ namespace CG_Dashboard
             lblRatioGenderDetail.Text = $"{mfRatio} ({malePct:0.1}% Male / {femalePct:0.1}% Female)";
         }
 
+        private const string PersonnelDisplayNameSql = "COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(NAME_initial,'') + ' ' + ISNULL(NAME_surname,''))), ''), NULLIF(LTRIM(RTRIM(FULL_NAME)),''), LTRIM(RTRIM(NATIONAL_ID)))";
+        private const string PersonnelContactNoSql = "COALESCE(NULLIF(LTRIM(RTRIM(CONTACT_NUMBERS)),''), NULLIF(LTRIM(RTRIM(mobile)),''), NULLIF(LTRIM(RTRIM(PERMANENT_TELEPHONE)),''), '-')";
+
+        private static void AppendPersonnelSearchClauses(string term, List<string> extraClauses, List<SqlParameter> parameters)
+        {
+            if (string.IsNullOrWhiteSpace(term)) return;
+            var tokens = term.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            int limit = Math.Min(5, tokens.Length);
+            for (int i = 0; i < limit; i++)
+            {
+                string paramName = "@term" + i;
+                extraClauses.Add($"(ISNULL(OFFICIAL_NO_Navy,'') LIKE {paramName} OR ISNULL(OCGN_SLCG_number,'') LIKE {paramName} OR ISNULL(NATIONAL_ID,'') LIKE {paramName} OR ISNULL(NAME_initial,'') LIKE {paramName} OR ISNULL(NAME_surname,'') LIKE {paramName} OR ISNULL(FIRST_NAME,'') LIKE {paramName} OR ISNULL(FULL_NAME,'') LIKE {paramName} OR ISNULL(RANK_RATE,'') LIKE {paramName} OR ISNULL(BASE,'') LIKE {paramName} OR ISNULL(Station,'') LIKE {paramName})");
+                parameters.Add(new SqlParameter(paramName, "%" + tokens[i] + "%"));
+            }
+        }
+
         private void HandleAjaxModalSearch()
         {
             Response.Clear();
@@ -493,22 +509,19 @@ namespace CG_Dashboard
                         if (!string.IsNullOrEmpty(baseWhere)) extraClauses.Add(baseWhere.Substring(6));
                         if (mode == "OFFICER" || mode == "OFFICERS") extraClauses.Add(OfficerPredicateSql);
                         else if (mode == "SAILOR" || mode == "SAILORS") extraClauses.Add("NOT " + OfficerPredicateSql);
-                        if (!string.IsNullOrEmpty(term))
-                        {
-                            extraClauses.Add("(ISNULL(OFFICIAL_NO_Navy,'') LIKE @term OR ISNULL(OCGN_SLCG_number,'') LIKE @term OR ISNULL(NAME_initial,'') LIKE @term OR ISNULL(FULL_NAME,'') LIKE @term OR ISNULL(RANK_RATE,'') LIKE @term OR ISNULL(BASE,'') LIKE @term OR ISNULL(Station,'') LIKE @term)");
-                            whereParams.Add(new SqlParameter("@term", "%" + term + "%"));
-                        }
+                        AppendPersonnelSearchClauses(term, extraClauses, whereParams);
                         string fullWhere = extraClauses.Count > 0 ? "WHERE " + string.Join(" AND ", extraClauses) : "";
                         string sql = $@"
                             SELECT TOP 500
                                 COALESCE(NULLIF(LTRIM(RTRIM(OCGN_SLCG_number)),''), NULLIF(LTRIM(RTRIM(OFFICIAL_NO_Navy)),''), LTRIM(RTRIM(NATIONAL_ID))) AS OfficialNo,
-                                COALESCE(NULLIF(LTRIM(RTRIM(NAME_initial)),''), NULLIF(LTRIM(RTRIM(FULL_NAME)),''), LTRIM(RTRIM(NATIONAL_ID))) AS FullName,
+                                {PersonnelDisplayNameSql} AS FullName,
                                 ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), '-') AS RankRate,
                                 CASE WHEN {OfficerPredicateSql} THEN 'Officer' ELSE 'Sailor' END AS Category,
                                 ISNULL(NULLIF(LTRIM(RTRIM(BRANCH)),''), '-') AS BranchName,
                                 ISNULL(NULLIF(LTRIM(RTRIM(GENDER)),''), '-') AS Gender,
                                 ISNULL(NULLIF(LTRIM(RTRIM(BASE)),''), '(Unassigned)') AS BaseName,
-                                ISNULL(NULLIF(LTRIM(RTRIM(Station)),''), '(Unassigned)') AS StationName
+                                ISNULL(NULLIF(LTRIM(RTRIM(Station)),''), '(Unassigned)') AS StationName,
+                                {PersonnelContactNoSql} AS ContactNo
                             FROM dbo.SLCG_Person
                             {fullWhere}
                             ORDER BY CASE WHEN {OfficerPredicateSql} THEN 0 ELSE 1 END, BaseName, RankRate, OfficialNo";
@@ -526,7 +539,8 @@ namespace CG_Dashboard
                                 { "BranchName", Convert.ToString(r["BranchName"]) },
                                 { "Gender", Convert.ToString(r["Gender"]) },
                                 { "BaseName", Convert.ToString(r["BaseName"]) },
-                                { "StationName", Convert.ToString(r["StationName"]) }
+                                { "StationName", Convert.ToString(r["StationName"]) },
+                                { "ContactNo", Convert.ToString(r["ContactNo"]) }
                             });
                         }
                         Response.Write(serializer.Serialize(new { ok = true, kind = "personnel", rows = rows }));
@@ -799,23 +813,20 @@ namespace CG_Dashboard
                             lblModalTitle.Text = "Total Complement Personnel Details";
                         }
 
-                        if (!string.IsNullOrEmpty(term))
-                        {
-                            extraClauses.Add("(ISNULL(OFFICIAL_NO_Navy,'') LIKE @term OR ISNULL(OCGN_SLCG_number,'') LIKE @term OR ISNULL(NAME_initial,'') LIKE @term OR ISNULL(FULL_NAME,'') LIKE @term OR ISNULL(RANK_RATE,'') LIKE @term OR ISNULL(BASE,'') LIKE @term OR ISNULL(Station,'') LIKE @term)");
-                            whereParams.Add(new SqlParameter("@term", "%" + term + "%"));
-                        }
+                        AppendPersonnelSearchClauses(term, extraClauses, whereParams);
 
                         string fullWhere = extraClauses.Count > 0 ? "WHERE " + string.Join(" AND ", extraClauses) : "";
                         string sql = $@"
                             SELECT TOP 500
                                 COALESCE(NULLIF(LTRIM(RTRIM(OCGN_SLCG_number)),''), NULLIF(LTRIM(RTRIM(OFFICIAL_NO_Navy)),''), LTRIM(RTRIM(NATIONAL_ID))) AS OfficialNo,
-                                COALESCE(NULLIF(LTRIM(RTRIM(NAME_initial)),''), NULLIF(LTRIM(RTRIM(FULL_NAME)),''), LTRIM(RTRIM(NATIONAL_ID))) AS FullName,
+                                {PersonnelDisplayNameSql} AS FullName,
                                 ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), '-') AS RankRate,
                                 CASE WHEN {OfficerPredicateSql} THEN 'Officer' ELSE 'Sailor' END AS Category,
                                 ISNULL(NULLIF(LTRIM(RTRIM(BRANCH)),''), '-') AS BranchName,
                                 ISNULL(NULLIF(LTRIM(RTRIM(GENDER)),''), '-') AS Gender,
                                 ISNULL(NULLIF(LTRIM(RTRIM(BASE)),''), '(Unassigned)') AS BaseName,
-                                ISNULL(NULLIF(LTRIM(RTRIM(Station)),''), '(Unassigned)') AS StationName
+                                ISNULL(NULLIF(LTRIM(RTRIM(Station)),''), '(Unassigned)') AS StationName,
+                                {PersonnelContactNoSql} AS ContactNo
                             FROM dbo.SLCG_Person
                             {fullWhere}
                             ORDER BY CASE WHEN {OfficerPredicateSql} THEN 0 ELSE 1 END, BaseName, RankRate, OfficialNo";

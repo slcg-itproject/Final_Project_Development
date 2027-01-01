@@ -442,6 +442,7 @@
                                     <asp:BoundField DataField="Gender" HeaderText="Gender" HeaderStyle-CssClass="text-center" ItemStyle-CssClass="text-center" />
                                     <asp:BoundField DataField="BaseName" HeaderText="Base / Ship" />
                                     <asp:BoundField DataField="StationName" HeaderText="Station" />
+                                    <asp:BoundField DataField="ContactNo" HeaderText="Contact No" ItemStyle-CssClass="text-nowrap" />
                                 </Columns>
                                 <EmptyDataTemplate>
                                     <div class="text-center py-4 text-muted">No matching personnel records found.</div>
@@ -569,6 +570,7 @@
             var ddlCat = document.getElementById('<%= ddlCategoryFilter.ClientID %>');
             var gvPers = document.getElementById('<%= gvModalPersonnel.ClientID %>');
             var gvRatio = document.getElementById('<%= gvModalRatio.ClientID %>');
+            var lblSub = document.getElementById('<%= lblModalSubtitle.ClientID %>');
             if (txtModal && hdnMode && (gvPers || gvRatio)) {
                 var mTimer = null;
                 var mCtrl = null;
@@ -596,8 +598,11 @@
                             if (headerTr) tbody.appendChild(headerTr);
 
                             var rows = res.rows || [];
+                            if (lblSub) {
+                                lblSub.textContent = 'Showing ' + rows.length + ' matching record(s)' + (rows.length === 500 ? ' (top 500 shown — refine search to narrow)' : '');
+                            }
                             if (rows.length === 0) {
-                                var cols = res.kind === 'ratio' ? 6 : 8;
+                                var cols = res.kind === 'ratio' ? 6 : 9;
                                 var emptyTr = document.createElement('tr');
                                 emptyTr.innerHTML = '<td colspan="' + cols + '" class="text-center py-4 text-muted">No matching records found.</td>';
                                 tbody.appendChild(emptyTr);
@@ -624,7 +629,8 @@
                                         '<td>' + esc(r.BranchName) + '</td>' +
                                         '<td>' + esc(r.Gender) + '</td>' +
                                         '<td>' + esc(r.BaseName) + '</td>' +
-                                        '<td>' + esc(r.StationName) + '</td>';
+                                        '<td>' + esc(r.StationName) + '</td>' +
+                                        '<td class="text-nowrap">' + esc(r.ContactNo) + '</td>';
                                 }
                                 tbody.appendChild(tr);
                             });
