@@ -30,6 +30,11 @@
             box-shadow: 0 4px 10px rgba(15, 49, 73, 0.12);
         }
         .icon-register { background: linear-gradient(135deg, #0f5275, #1b78a5); color: #ffffff !important; }
+        .icon-search { background: linear-gradient(135deg, #0e7490, #06b6d4); color: #ffffff !important; }
+        .icon-print-id { background: linear-gradient(135deg, #1b6b3a, #28a745); color: #ffffff !important; }
+        .icon-training { background: linear-gradient(135deg, #b45309, #f59e0b); color: #ffffff !important; }
+        .icon-view-training { background: linear-gradient(135deg, #6d28d9, #8b5cf6); color: #ffffff !important; }
+        .icon-admin { background: linear-gradient(135deg, #3c40c6, #575fcf); color: #ffffff !important; }
     </style>
 </asp:Content>
 
@@ -53,8 +58,8 @@
         </div>
 
         <div class="row">
-            <div class="col-md-6 col-lg-4 mb-4">
-                <a href="UserSignup.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+            <div class="col-md-6 col-lg-4 mb-4" id="divRegisterCard" runat="server" visible="false">
+                <a href="SLCG_Person_Registration.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
                     <div class="card-body d-flex flex-column justify-content-between p-4">
                         <div class="speed-access-header">
                             <span class="speed-access-icon icon-register">
@@ -68,6 +73,111 @@
                         <div>
                             <span class="btn btn-primary btn-block font-weight-bold w-100">
                                 <i class="fas fa-arrow-right mr-1"></i> Register New
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4" id="divSearchCard" runat="server" visible="false">
+                <a href="SLCG_Person_Search.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon icon-search">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Search Personnel</h5>
+                                <p class="card-text text-muted small mb-0">Search and view Sri Lanka Coast Guard personnel records by NIC, SLN number, name, or Base / Ship.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-info text-white btn-block font-weight-bold w-100">
+                                <i class="fas fa-arrow-right mr-1"></i> Search Personnel
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4" id="divPrintIdCard" runat="server" visible="false">
+                <a href="SLCG_Print_ID.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon icon-print-id">
+                                <i class="fas fa-id-badge"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Print SLCG ID</h5>
+                                <p class="card-text text-muted small mb-0">Search personnel, preview Front &amp; Back Sri Lanka Coast Guard Identity Card with photo, and print.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-success btn-block font-weight-bold w-100">
+                                <i class="fas fa-arrow-right mr-1"></i> Print SLCG ID
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4" id="divTrainingCard" runat="server" visible="false">
+                <a href="SLCG_Training_Details.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon icon-training">
+                                <i class="fas fa-graduation-cap"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Update Training Details</h5>
+                                <p class="card-text text-muted small mb-0">Search, view, and add Sri Lanka Coast Guard personnel courses &amp; training records in SLCG_HRMS.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-warning text-white btn-block font-weight-bold w-100">
+                                <i class="fas fa-arrow-right mr-1"></i> Update Training Details
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4" id="divViewTrainingCard" runat="server" visible="false">
+                <a href="SLCG_View_Training_Details.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon icon-view-training">
+                                <i class="fas fa-user-graduate"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">View Training Details</h5>
+                                <p class="card-text text-muted small mb-0">Search a person in real time to view their basic details, Base/Ship, and all followed training courses.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-primary btn-block font-weight-bold w-100" style="background-color: #6d28d9; border-color: #6d28d9;">
+                                <i class="fas fa-arrow-right mr-1"></i> View Training Details
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4" id="divAdminCard" runat="server" visible="false">
+                <a href="SLCG_Person_Registration_Admin.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon icon-admin">
+                                <i class="fas fa-users-cog"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Admin (CRUD &amp; User Access)</h5>
+                                <p class="card-text text-muted small mb-0">Manage Officer Ranks, Sailor Rates, Bases/Ships, Personnel Records &amp; User Privileges.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-dark btn-block font-weight-bold w-100">
+                                <i class="fas fa-arrow-right mr-1"></i> Open Admin (CRUD)
                             </span>
                         </div>
                     </div>

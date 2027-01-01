@@ -3,6 +3,16 @@ namespace CG_Dashboard
     public partial class Cadre_Details
     {
         protected global::System.Web.UI.WebControls.Literal litAlert;
+        protected global::System.Web.UI.WebControls.HiddenField hdnCadreChartJson;
+        protected global::System.Web.UI.WebControls.HiddenField hdnDrilldownMode;
+        protected global::System.Web.UI.WebControls.LinkButton btnTopOfficers;
+        protected global::System.Web.UI.WebControls.Label lblTopOfficersCount;
+        protected global::System.Web.UI.WebControls.LinkButton btnTopSailors;
+        protected global::System.Web.UI.WebControls.Label lblTopSailorsCount;
+        protected global::System.Web.UI.WebControls.LinkButton btnTopBases;
+        protected global::System.Web.UI.WebControls.Label lblTopBasesCount;
+        protected global::System.Web.UI.WebControls.LinkButton btnTopShips;
+        protected global::System.Web.UI.WebControls.Label lblTopShipsCount;
         protected global::System.Web.UI.WebControls.DropDownList ddlAvailability;
         protected global::System.Web.UI.WebControls.DropDownList ddlBaseFilter;
         protected global::System.Web.UI.WebControls.DropDownList ddlCategoryFilter;

@@ -401,5 +401,17 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID('dbo.SLCG_Registration_User_Access', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SLCG_Registration_User_Access (
+        AccessID INT IDENTITY(1,1) PRIMARY KEY,
+        UserNIC VARCHAR(30) NOT NULL CONSTRAINT UQ_SLCG_Reg_UserNIC UNIQUE,
+        AccessLevel NVARCHAR(50) NOT NULL,
+        GrantedByNIC VARCHAR(30) NULL,
+        UpdatedUtc DATETIME2 NOT NULL CONSTRAINT DF_SLCG_Reg_Updated DEFAULT SYSUTCDATETIME()
+    );
+END;
+GO
+
 PRINT 'Remote_Sync_Asset_And_Documents_User_DB completed successfully.';
 GO

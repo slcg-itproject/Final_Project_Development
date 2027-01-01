@@ -12,5 +12,11 @@ namespace CG_Dashboard
     public partial class SLCG_User_Registration_Quick_Access
     {
         protected global::System.Web.UI.WebControls.Label lblHrmsStatus;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divRegisterCard;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divSearchCard;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divPrintIdCard;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divTrainingCard;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divViewTrainingCard;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divAdminCard;
     }
 }

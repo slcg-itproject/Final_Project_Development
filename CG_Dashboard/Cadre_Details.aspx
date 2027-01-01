@@ -149,82 +149,101 @@
         </div>
 
         <asp:Literal ID="litAlert" runat="server"></asp:Literal>
+        <asp:HiddenField ID="hdnCadreChartJson" runat="server" Value="{}" />
+        <asp:HiddenField ID="hdnDrilldownMode" runat="server" Value="" />
 
-        <!-- UNDER DEVELOPMENT NOTICE -->
-        <div class="alert alert-info border-info shadow-sm d-flex align-items-center mb-3" role="alert" style="border-radius: 10px;">
-            <i class="fas fa-tools fa-lg mr-3 text-info"></i>
-            <div>
-                <strong class="d-block">System Under Development &amp; Data Calibration Notice</strong>
-                <span class="small">This Decision Support Dashboard is currently under active development. Displayed figures are preliminary previews from SLCG HRMS and are undergoing verification before final release.</span>
+        <!-- TOP QUICK-ACCESS SUMMARY BUTTONS (OFFICERS, SAILORS, BASES, SHIPS) -->
+        <div class="row mb-3">
+            <div class="col-6 col-md-3 mb-2 mb-md-0">
+                <asp:LinkButton ID="btnTopOfficers" runat="server" CssClass="cadre-kpi-link" CommandArgument="OFFICERS" OnClick="btnKpiCard_Click">
+                    <div class="card shadow-sm cadre-kpi-card h-100" style="border-left: 4px solid #2563eb;">
+                        <div class="card-body d-flex justify-content-between align-items-center py-2 px-3">
+                            <div>
+                                <div class="cadre-kpi-label mb-0">Officers</div>
+                                <div class="cadre-kpi-value text-primary" style="font-size: 1.45rem;"><asp:Label ID="lblTopOfficersCount" runat="server" Text="0"></asp:Label></div>
+                                <div class="cadre-kpi-sub">Click for details</div>
+                            </div>
+                            <span class="cadre-kpi-icon" style="width: 40px; height: 40px; font-size: 1.1rem; background: linear-gradient(135deg, #2563eb, #1d4ed8);">
+                                <i class="fas fa-user-tie"></i>
+                            </span>
+                        </div>
+                    </div>
+                </asp:LinkButton>
+            </div>
+            <div class="col-6 col-md-3 mb-2 mb-md-0">
+                <asp:LinkButton ID="btnTopSailors" runat="server" CssClass="cadre-kpi-link" CommandArgument="SAILORS" OnClick="btnKpiCard_Click">
+                    <div class="card shadow-sm cadre-kpi-card h-100" style="border-left: 4px solid #059669;">
+                        <div class="card-body d-flex justify-content-between align-items-center py-2 px-3">
+                            <div>
+                                <div class="cadre-kpi-label mb-0">Sailors</div>
+                                <div class="cadre-kpi-value text-success" style="font-size: 1.45rem;"><asp:Label ID="lblTopSailorsCount" runat="server" Text="0"></asp:Label></div>
+                                <div class="cadre-kpi-sub">Click for details</div>
+                            </div>
+                            <span class="cadre-kpi-icon" style="width: 40px; height: 40px; font-size: 1.1rem; background: linear-gradient(135deg, #059669, #047857);">
+                                <i class="fas fa-users"></i>
+                            </span>
+                        </div>
+                    </div>
+                </asp:LinkButton>
+            </div>
+            <div class="col-6 col-md-3">
+                <asp:LinkButton ID="btnTopBases" runat="server" CssClass="cadre-kpi-link" CommandArgument="ESTABLISHMENTS" OnClick="btnKpiCard_Click">
+                    <div class="card shadow-sm cadre-kpi-card h-100" style="border-left: 4px solid #0d9488;">
+                        <div class="card-body d-flex justify-content-between align-items-center py-2 px-3">
+                            <div>
+                                <div class="cadre-kpi-label mb-0">Bases</div>
+                                <div class="cadre-kpi-value" style="font-size: 1.45rem; color: #0d9488;"><asp:Label ID="lblTopBasesCount" runat="server" Text="0"></asp:Label></div>
+                                <div class="cadre-kpi-sub">Click for details</div>
+                            </div>
+                            <span class="cadre-kpi-icon" style="width: 40px; height: 40px; font-size: 1.1rem; background: linear-gradient(135deg, #0d9488, #0f766e);">
+                                <i class="fas fa-building"></i>
+                            </span>
+                        </div>
+                    </div>
+                </asp:LinkButton>
+            </div>
+            <div class="col-6 col-md-3">
+                <asp:LinkButton ID="btnTopShips" runat="server" CssClass="cadre-kpi-link" CommandArgument="SHIPS_CRAFT" OnClick="btnKpiCard_Click">
+                    <div class="card shadow-sm cadre-kpi-card h-100" style="border-left: 4px solid #0284c7;">
+                        <div class="card-body d-flex justify-content-between align-items-center py-2 px-3">
+                            <div>
+                                <div class="cadre-kpi-label mb-0">Ships</div>
+                                <div class="cadre-kpi-value text-primary" style="font-size: 1.45rem;"><asp:Label ID="lblTopShipsCount" runat="server" Text="0"></asp:Label></div>
+                                <div class="cadre-kpi-sub">Click for details</div>
+                            </div>
+                            <span class="cadre-kpi-icon" style="width: 40px; height: 40px; font-size: 1.1rem; background: linear-gradient(135deg, #0284c7, #0369a1);">
+                                <i class="fas fa-ship"></i>
+                            </span>
+                        </div>
+                    </div>
+                </asp:LinkButton>
             </div>
         </div>
 
-        <!-- WATERMARKED ANALYSIS GRAPHS PREVIEW -->
-        <div class="cadre-preview-wrap shadow-sm mb-4">
-            <div class="cadre-watermark-overlay">
-                <div class="cadre-watermark-stamp mb-2">
-                    <i class="fas fa-chart-area mr-2"></i>Analysis Graphs Preview &middot; Under Development
-                </div>
-                <small class="font-weight-bold text-secondary bg-white px-3 py-1 rounded border">
-                    Interactive charts (Base/Ship Strength, Officer:Sailor &amp; Gender Ratios, Rank Distribution) will be enabled upon final data verification
-                </small>
-            </div>
-            <div class="cadre-preview-content p-3">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <strong class="text-dark"><i class="fas fa-chart-pie mr-2 text-primary"></i>Decision Support Visual Analytics (Sample Output Preview)</strong>
-                    <span class="badge badge-secondary">Preview Layout</span>
+        <!-- LIVE DECISION SUPPORT ANALYTICS -->
+        <div class="card shadow-sm cadre-section-card mb-4 bg-white">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                    <strong class="text-dark"><i class="fas fa-chart-pie mr-2 text-primary"></i>Decision Support Visual Analytics</strong>
+                    <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i> Live SLCG_HRMS Data</span>
                 </div>
                 <div class="row">
                     <div class="col-lg-5 mb-3 mb-lg-0">
                         <div class="border rounded p-3 bg-light h-100">
-                            <div class="small font-weight-bold text-secondary mb-2">Base / Ship-wise Strength Comparison</div>
-                            <svg viewBox="0 0 360 150" width="100%" height="150" xmlns="http://www.w3.org/2000/svg">
-                                <line x1="35" y1="125" x2="345" y2="125" stroke="#cbd5e1" stroke-width="1.5" />
-                                <rect x="48" y="20" width="32" height="105" rx="4" fill="#0284c7" />
-                                <rect x="98" y="55" width="32" height="70" rx="4" fill="#0284c7" />
-                                <rect x="148" y="75" width="32" height="50" rx="4" fill="#0d9488" />
-                                <rect x="198" y="88" width="32" height="37" rx="4" fill="#0d9488" />
-                                <rect x="248" y="96" width="32" height="29" rx="4" fill="#0284c7" />
-                                <rect x="298" y="104" width="32" height="21" rx="4" fill="#0d9488" />
-                                <text x="64" y="140" font-size="9" text-anchor="middle" fill="#475569">Rohana</text>
-                                <text x="114" y="140" font-size="9" text-anchor="middle" fill="#475569">Waruna</text>
-                                <text x="164" y="140" font-size="9" text-anchor="middle" fill="#475569">Suraksha</text>
-                                <text x="214" y="140" font-size="9" text-anchor="middle" fill="#475569">Jayesagara</text>
-                                <text x="264" y="140" font-size="9" text-anchor="middle" fill="#475569">RDER</text>
-                                <text x="314" y="140" font-size="9" text-anchor="middle" fill="#475569">Craft</text>
-                            </svg>
+                            <div class="small font-weight-bold text-secondary mb-2">Top Stations / Units Strength</div>
+                            <div id="chartStationsHost"></div>
                         </div>
                     </div>
                     <div class="col-lg-3 mb-3 mb-lg-0">
                         <div class="border rounded p-3 bg-light h-100 text-center">
                             <div class="small font-weight-bold text-secondary mb-2">Officer : Sailor &amp; Gender Split</div>
-                            <svg viewBox="0 0 160 150" width="100%" height="150" xmlns="http://www.w3.org/2000/svg">
-                                <circle cx="80" cy="72" r="46" fill="none" stroke="#059669" stroke-width="20" />
-                                <circle cx="80" cy="72" r="46" fill="none" stroke="#0284c7" stroke-width="20" stroke-dasharray="32 260" stroke-dashoffset="0" />
-                                <text x="80" y="70" font-size="12" font-weight="bold" text-anchor="middle" fill="#0f2942">1 : 11</text>
-                                <text x="80" y="85" font-size="9" text-anchor="middle" fill="#64748b">Off : Sail</text>
-                            </svg>
+                            <div id="chartSplitHost"></div>
                         </div>
                     </div>
                     <div class="col-lg-4">
                         <div class="border rounded p-3 bg-light h-100">
-                            <div class="small font-weight-bold text-secondary mb-2">Rank / Rate Strength Trend</div>
-                            <svg viewBox="0 0 280 150" width="100%" height="150" xmlns="http://www.w3.org/2000/svg">
-                                <line x1="20" y1="125" x2="265" y2="125" stroke="#cbd5e1" stroke-width="1.5" />
-                                <polyline fill="none" stroke="#7c3aed" stroke-width="3" points="30,35 75,65 120,72 165,95 210,108 255,115" />
-                                <circle cx="30" cy="35" r="4" fill="#7c3aed" />
-                                <circle cx="75" cy="65" r="4" fill="#7c3aed" />
-                                <circle cx="120" cy="72" r="4" fill="#7c3aed" />
-                                <circle cx="165" cy="95" r="4" fill="#7c3aed" />
-                                <circle cx="210" cy="108" r="4" fill="#7c3aed" />
-                                <circle cx="255" cy="115" r="4" fill="#7c3aed" />
-                                <text x="30" y="140" font-size="9" text-anchor="middle" fill="#475569">L/R</text>
-                                <text x="75" y="140" font-size="9" text-anchor="middle" fill="#475569">A/R</text>
-                                <text x="120" y="140" font-size="9" text-anchor="middle" fill="#475569">P/O</text>
-                                <text x="165" y="140" font-size="9" text-anchor="middle" fill="#475569">CPO</text>
-                                <text x="210" y="140" font-size="9" text-anchor="middle" fill="#475569">LCDR</text>
-                                <text x="255" y="140" font-size="9" text-anchor="middle" fill="#475569">LT</text>
-                            </svg>
+                            <div class="small font-weight-bold text-secondary mb-2">Top Rank / Rate Strength</div>
+                            <div id="chartRanksHost"></div>
                         </div>
                     </div>
                 </div>
@@ -453,4 +472,172 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var hdn = document.getElementById('<%= hdnCadreChartJson.ClientID %>');
+            if (!hdn || !hdn.value) return;
+            var data;
+            try { data = JSON.parse(hdn.value); } catch (e) { return; }
+            if (!data || !data.totals) return;
+
+            function esc(s) {
+                return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            function shortLabel(s, maxLen) {
+                s = String(s || '');
+                return s.length > maxLen ? s.substring(0, maxLen - 1) + '…' : s;
+            }
+
+            // 1. Stations Bar Chart
+            var stHost = document.getElementById('chartStationsHost');
+            if (stHost && data.stations) {
+                if (data.stations.length === 0) {
+                    stHost.innerHTML = '<div class="text-muted small py-4 text-center">No station data for selected filter.</div>';
+                } else {
+                    var maxSt = Math.max.apply(null, data.stations.map(function (x) { return x.total; })) || 1;
+                    var w = 380, h = 165, baseY = 132, maxBarH = 100;
+                    var step = Math.floor((w - 30) / data.stations.length);
+                    var barW = Math.min(34, Math.max(18, step - 14));
+                    var bars = '';
+                    data.stations.forEach(function (s, i) {
+                        var bh = Math.max(4, Math.round((s.total / maxSt) * maxBarH));
+                        var x = 22 + i * step + Math.floor((step - barW) / 2);
+                        var y = baseY - bh;
+                        var color = i % 2 === 0 ? '#0284c7' : '#0d9488';
+                        bars += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + bh + '" rx="4" fill="' + color + '"><title>' + esc(s.name) + ': ' + s.total + ' (' + s.officers + ' Off, ' + s.sailors + ' Sail)</title></rect>';
+                        bars += '<text x="' + (x + barW / 2) + '" y="' + (y - 4) + '" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0f2942">' + s.total + '</text>';
+                        bars += '<text x="' + (x + barW / 2) + '" y="148" font-size="8.5" text-anchor="middle" fill="#475569">' + esc(shortLabel(s.name.replace('SLCG ', '').replace('CG ', ''), 9)) + '</text>';
+                    });
+                    stHost.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="165"><line x1="15" y1="' + baseY + '" x2="' + (w - 10) + '" y2="' + baseY + '" stroke="#cbd5e1" stroke-width="1.5" />' + bars + '</svg>';
+                }
+            }
+
+            // 2. Officer : Sailor & Gender Split Donut
+            var spHost = document.getElementById('chartSplitHost');
+            if (spHost) {
+                var t = data.totals;
+                var total = t.total || 0;
+                var circ = 2 * Math.PI * 44;
+                var offLen = total > 0 ? (t.officers / total) * circ : 0;
+                var ratio = t.officers > 0 ? ('1 : ' + (t.sailors / t.officers).toFixed(1)) : ('0 : ' + t.sailors);
+                spHost.innerHTML =
+                    '<svg viewBox="0 0 160 130" width="100%" height="130">' +
+                    '<circle cx="80" cy="65" r="44" fill="none" stroke="#059669" stroke-width="18" />' +
+                    '<circle cx="80" cy="65" r="44" fill="none" stroke="#0284c7" stroke-width="18" stroke-dasharray="' + offLen.toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 80 65)" />' +
+                    '<text x="80" y="63" font-size="12" font-weight="800" text-anchor="middle" fill="#0f2942">' + esc(ratio) + '</text>' +
+                    '<text x="80" y="77" font-size="8.5" text-anchor="middle" fill="#64748b">Off : Sail</text>' +
+                    '</svg>' +
+                    '<div class="d-flex justify-content-around small font-weight-bold mt-1">' +
+                    '<span style="color:#0284c7;">Off: ' + t.officers + '</span>' +
+                    '<span style="color:#059669;">Sail: ' + t.sailors + '</span>' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-around small text-muted">' +
+                    '<span>Male: ' + t.males + '</span>' +
+                    '<span>Female: ' + t.females + '</span>' +
+                    '</div>';
+            }
+
+            // 3. Top Ranks Bar Chart
+            var rkHost = document.getElementById('chartRanksHost');
+            if (rkHost && data.ranks) {
+                if (data.ranks.length === 0) {
+                    rkHost.innerHTML = '<div class="text-muted small py-4 text-center">No rank data for selected filter.</div>';
+                } else {
+                    var maxRk = Math.max.apply(null, data.ranks.map(function (x) { return x.total; })) || 1;
+                    var rw = 320, rh = 165, rBaseY = 132, rMaxH = 100;
+                    var rStep = Math.floor((rw - 24) / data.ranks.length);
+                    var rBarW = Math.min(30, Math.max(16, rStep - 12));
+                    var rBars = '';
+                    data.ranks.forEach(function (rk, i) {
+                        var bh = Math.max(4, Math.round((rk.total / maxRk) * rMaxH));
+                        var x = 16 + i * rStep + Math.floor((rStep - rBarW) / 2);
+                        var y = rBaseY - bh;
+                        rBars += '<rect x="' + x + '" y="' + y + '" width="' + rBarW + '" height="' + bh + '" rx="4" fill="#7c3aed"><title>' + esc(rk.name) + ': ' + rk.total + '</title></rect>';
+                        rBars += '<text x="' + (x + rBarW / 2) + '" y="' + (y - 4) + '" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0f2942">' + rk.total + '</text>';
+                        rBars += '<text x="' + (x + rBarW / 2) + '" y="148" font-size="8" text-anchor="middle" fill="#475569">' + esc(shortLabel(rk.name, 8)) + '</text>';
+                    });
+                    rkHost.innerHTML = '<svg viewBox="0 0 ' + rw + ' ' + rh + '" width="100%" height="165"><line x1="10" y1="' + rBaseY + '" x2="' + (rw - 10) + '" y2="' + rBaseY + '" stroke="#cbd5e1" stroke-width="1.5" />' + rBars + '</svg>';
+                }
+            }
+
+            // 4. Real-time search inside Drilldown Modal
+            var txtModal = document.getElementById('<%= txtModalSearch.ClientID %>');
+            var hdnMode = document.getElementById('<%= hdnDrilldownMode.ClientID %>');
+            var ddlAvail = document.getElementById('<%= ddlAvailability.ClientID %>');
+            var ddlBase = document.getElementById('<%= ddlBaseFilter.ClientID %>');
+            var ddlCat = document.getElementById('<%= ddlCategoryFilter.ClientID %>');
+            var gvPers = document.getElementById('<%= gvModalPersonnel.ClientID %>');
+            var gvRatio = document.getElementById('<%= gvModalRatio.ClientID %>');
+            if (txtModal && hdnMode && (gvPers || gvRatio)) {
+                var mTimer = null;
+                var mCtrl = null;
+                function runModalLiveSearch() {
+                    if (mCtrl) mCtrl.abort();
+                    mCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var url = 'Cadre_Details.aspx?ajax=modal' +
+                        '&mode=' + encodeURIComponent(hdnMode.value || 'ALL') +
+                        '&q=' + encodeURIComponent(txtModal.value.trim()) +
+                        '&avail=' + encodeURIComponent(ddlAvail ? ddlAvail.value : 'ACTIVE_SLCG') +
+                        '&base=' + encodeURIComponent(ddlBase ? ddlBase.value : '') +
+                        '&cat=' + encodeURIComponent(ddlCat ? ddlCat.value : 'ALL');
+
+                    fetch(url, mCtrl ? { signal: mCtrl.signal } : {})
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (!res || !res.ok) return;
+                            var tbl = res.kind === 'ratio' ? gvRatio : gvPers;
+                            if (!tbl) return;
+                            var tbody = tbl.querySelector('tbody');
+                            if (!tbody) return;
+                            var firstTr = tbody.querySelector('tr');
+                            var headerTr = (firstTr && firstTr.querySelector('th')) ? firstTr : null;
+                            tbody.innerHTML = '';
+                            if (headerTr) tbody.appendChild(headerTr);
+
+                            var rows = res.rows || [];
+                            if (rows.length === 0) {
+                                var cols = res.kind === 'ratio' ? 6 : 8;
+                                var emptyTr = document.createElement('tr');
+                                emptyTr.innerHTML = '<td colspan="' + cols + '" class="text-center py-4 text-muted">No matching records found.</td>';
+                                tbody.appendChild(emptyTr);
+                                return;
+                            }
+
+                            rows.forEach(function (r) {
+                                var tr = document.createElement('tr');
+                                if (res.kind === 'ratio') {
+                                    tr.innerHTML =
+                                        '<td class="font-weight-bold text-dark">' + esc(r.BaseName) + '</td>' +
+                                        '<td class="text-right font-weight-bold text-primary">' + esc(r.ColA) + '</td>' +
+                                        '<td class="text-right font-weight-bold text-success">' + esc(r.ColB) + '</td>' +
+                                        '<td class="text-right font-weight-bold">' + esc(r.TotalCount) + '</td>' +
+                                        '<td class="text-center font-weight-bold text-info">' + esc(r.RatioText) + '</td>' +
+                                        '<td class="text-center small text-muted">' + esc(r.PctText) + '</td>';
+                                } else {
+                                    var badgeCls = r.Category === 'Officer' ? 'badge badge-primary' : 'badge badge-success';
+                                    tr.innerHTML =
+                                        '<td class="font-weight-bold text-primary text-nowrap">' + esc(r.OfficialNo) + '</td>' +
+                                        '<td class="font-weight-bold">' + esc(r.FullName) + '</td>' +
+                                        '<td class="text-nowrap">' + esc(r.RankRate) + '</td>' +
+                                        '<td class="text-center"><span class="' + badgeCls + '">' + esc(r.Category) + '</span></td>' +
+                                        '<td>' + esc(r.BranchName) + '</td>' +
+                                        '<td>' + esc(r.Gender) + '</td>' +
+                                        '<td>' + esc(r.BaseName) + '</td>' +
+                                        '<td>' + esc(r.StationName) + '</td>';
+                                }
+                                tbody.appendChild(tr);
+                            });
+                        })
+                        .catch(function (err) {
+                            if (err && err.name === 'AbortError') return;
+                        });
+                }
+                txtModal.addEventListener('input', function () {
+                    clearTimeout(mTimer);
+                    mTimer = setTimeout(runModalLiveSearch, 180);
+                });
+            }
+        })();
+    </script>
 </asp:Content>

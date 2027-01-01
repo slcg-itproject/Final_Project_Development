@@ -209,6 +209,12 @@
     <Content Include="HolidayBungalow_Availability.aspx" />
     <Content Include="Asset_Management_Quick_Access.aspx" />
     <Content Include="SLCG_User_Registration_Quick_Access.aspx" />
+    <Content Include="SLCG_Person_Registration.aspx" />
+    <Content Include="SLCG_Person_Registration_Admin.aspx" />
+    <Content Include="SLCG_Person_Search.aspx" />
+    <Content Include="SLCG_Print_ID.aspx" />
+    <Content Include="SLCG_Training_Details.aspx" />
+    <Content Include="SLCG_View_Training_Details.aspx" />
     <Content Include="Asset_Management_Registry.aspx" />
     <Content Include="Manage_User_Access.aspx" />
     <Content Include="Bar_Settlement_Recovery.aspx" />
@@ -2621,6 +2627,48 @@
     </Compile>
     <Compile Include="SLCG_User_Registration_Quick_Access.aspx.designer.cs">
       <DependentUpon>SLCG_User_Registration_Quick_Access.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Person_Registration.aspx.cs">
+      <DependentUpon>SLCG_Person_Registration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Person_Registration.aspx.designer.cs">
+      <DependentUpon>SLCG_Person_Registration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Person_Registration_Admin.aspx.cs">
+      <DependentUpon>SLCG_Person_Registration_Admin.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Person_Registration_Admin.aspx.designer.cs">
+      <DependentUpon>SLCG_Person_Registration_Admin.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Person_Search.aspx.cs">
+      <DependentUpon>SLCG_Person_Search.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Person_Search.aspx.designer.cs">
+      <DependentUpon>SLCG_Person_Search.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Print_ID.aspx.cs">
+      <DependentUpon>SLCG_Print_ID.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Print_ID.aspx.designer.cs">
+      <DependentUpon>SLCG_Print_ID.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Training_Details.aspx.cs">
+      <DependentUpon>SLCG_Training_Details.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Training_Details.aspx.designer.cs">
+      <DependentUpon>SLCG_Training_Details.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_View_Training_Details.aspx.cs">
+      <DependentUpon>SLCG_View_Training_Details.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_View_Training_Details.aspx.designer.cs">
+      <DependentUpon>SLCG_View_Training_Details.aspx</DependentUpon>
     </Compile>
     <Compile Include="Asset_Management_Registry.aspx.cs">
       <DependentUpon>Asset_Management_Registry.aspx</DependentUpon>

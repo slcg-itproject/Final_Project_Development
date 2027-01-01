@@ -5,6 +5,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Web;
+using System.Web.Script.Serialization;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -23,6 +24,12 @@ namespace CG_Dashboard
             if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
             {
                 Response.Redirect("~/UserLogin.aspx");
+                return;
+            }
+
+            if (string.Equals(Request.QueryString["ajax"], "modal", StringComparison.OrdinalIgnoreCase))
+            {
+                HandleAjaxModalSearch();
                 return;
             }
 
@@ -69,9 +76,9 @@ namespace CG_Dashboard
             return ConfigurationManager.ConnectionStrings["CGHRMS"]?.ConnectionString;
         }
 
-        private string GetAvailabilityPredicate()
+        private string GetAvailabilityPredicate(string overrideVal = null)
         {
-            string val = ddlAvailability.SelectedValue;
+            string val = overrideVal ?? ddlAvailability.SelectedValue;
             if (string.Equals(val, "ACTIVE_SLCG", StringComparison.OrdinalIgnoreCase))
                 return "UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY,'')))) IN ('ON STATION', 'ACTIVE')";
             if (string.Equals(val, "INACTIVE_SLCG", StringComparison.OrdinalIgnoreCase))
@@ -79,17 +86,17 @@ namespace CG_Dashboard
             return "";
         }
 
-        private string BuildWhereClause(List<SqlParameter> parameters)
+        private string BuildWhereClause(List<SqlParameter> parameters, string availOverride = null, string baseOverride = null, string catOverride = null)
         {
             var clauses = new List<string>();
 
-            string availPredicate = GetAvailabilityPredicate();
+            string availPredicate = GetAvailabilityPredicate(availOverride);
             if (!string.IsNullOrEmpty(availPredicate))
             {
                 clauses.Add(availPredicate);
             }
 
-            string baseVal = ddlBaseFilter.SelectedValue;
+            string baseVal = baseOverride ?? ddlBaseFilter.SelectedValue;
             if (!string.IsNullOrEmpty(baseVal) && baseVal != "ALL")
             {
                 if (baseVal == "__UNASSIGNED__")
@@ -103,7 +110,7 @@ namespace CG_Dashboard
                 }
             }
 
-            string catVal = ddlCategoryFilter.SelectedValue;
+            string catVal = catOverride ?? ddlCategoryFilter.SelectedValue;
             if (catVal == "OFFICER")
             {
                 clauses.Add(OfficerPredicateSql);
@@ -224,6 +231,11 @@ namespace CG_Dashboard
                     lblEstablishmentsTotal.Text = estTotal.ToString("N0");
                     lblEstablishmentsSub.Text = $"{estUnits:N0} Establishments | Click for details";
 
+                    lblTopOfficersCount.Text = officers.ToString("N0");
+                    lblTopSailorsCount.Text = sailors.ToString("N0");
+                    lblTopBasesCount.Text = estTotal.ToString("N0");
+                    lblTopShipsCount.Text = shipsTotal.ToString("N0");
+
                     BindKpisAndRatios(total, officers, sailors, males, females);
 
                     // Station wise
@@ -249,6 +261,48 @@ namespace CG_Dashboard
                     gvStationWise.DataSource = stationDt;
                     gvStationWise.DataBind();
                     lblStationTableBadge.Text = $"{stationDt.Rows.Count} Stations";
+
+                    // Top Ranks for Decision Support Charts
+                    var rankDt = FillTable(conn, $@"
+                        SELECT TOP 6
+                            ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)), ''), 'Unspecified') AS RankName,
+                            COUNT(*) AS TotalCount
+                        FROM dbo.SLCG_Person
+                        {whereSql}
+                        GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)), ''), 'Unspecified')
+                        ORDER BY TotalCount DESC, RankName", whereParams);
+
+                    var chartStations = new List<object>();
+                    int stLimit = Math.Min(6, stationDt.Rows.Count);
+                    for (int i = 0; i < stLimit; i++)
+                    {
+                        var r = stationDt.Rows[i];
+                        chartStations.Add(new
+                        {
+                            name = Convert.ToString(r["StationName"]),
+                            officers = Convert.ToInt32(r["Officers"]),
+                            sailors = Convert.ToInt32(r["Sailors"]),
+                            total = Convert.ToInt32(r["TotalCount"])
+                        });
+                    }
+
+                    var chartRanks = new List<object>();
+                    foreach (DataRow r in rankDt.Rows)
+                    {
+                        chartRanks.Add(new
+                        {
+                            name = Convert.ToString(r["RankName"]),
+                            total = Convert.ToInt32(r["TotalCount"])
+                        });
+                    }
+
+                    var serializer = new JavaScriptSerializer();
+                    hdnCadreChartJson.Value = serializer.Serialize(new
+                    {
+                        totals = new { total, officers, sailors, males, females },
+                        stations = chartStations,
+                        ranks = chartRanks
+                    });
                 }
             }
             catch (Exception ex)
@@ -289,6 +343,197 @@ namespace CG_Dashboard
             lblFemaleCount.Text = females.ToString("N0");
             lblFemalePct.Text = femalePct.ToString("0.0") + "%";
             lblRatioGenderDetail.Text = $"{mfRatio} ({malePct:0.1}% Male / {femalePct:0.1}% Female)";
+        }
+
+        private void HandleAjaxModalSearch()
+        {
+            Response.Clear();
+            Response.ContentType = "application/json; charset=utf-8";
+            var serializer = new JavaScriptSerializer();
+
+            string nic = (Session["NIC_Number"] as string ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(nic) || !PermissionManager.IsAccountActive(nic))
+            {
+                Response.StatusCode = 401;
+                Response.Write("{\"ok\":false,\"error\":\"Unauthorized\"}");
+                Response.Flush();
+                Response.SuppressContent = true;
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            string mode = (Request.QueryString["mode"] ?? "ALL").Trim();
+            string term = (Request.QueryString["q"] ?? "").Trim();
+            string avail = (Request.QueryString["avail"] ?? "ACTIVE_SLCG").Trim();
+            string baseVal = (Request.QueryString["base"] ?? "ALL").Trim();
+            string cat = (Request.QueryString["cat"] ?? "ALL").Trim();
+
+            string cs = GetHrmsConnStr();
+            if (string.IsNullOrWhiteSpace(cs))
+            {
+                Response.Write(serializer.Serialize(new { ok = false, error = "CGHRMS not configured" }));
+                Response.Flush();
+                Response.SuppressContent = true;
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            try
+            {
+                using (var conn = new SqlConnection(cs))
+                {
+                    conn.Open();
+                    var whereParams = new List<SqlParameter>();
+                    string baseWhere = BuildWhereClause(whereParams, avail, baseVal, cat);
+
+                    if (mode == "RANK_WISE")
+                    {
+                        string sql = $@"
+                            SELECT
+                                ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), 'Unspecified') AS BaseName,
+                                SUM(CASE WHEN {MalePredicateSql} THEN 1 ELSE 0 END) AS ColA,
+                                SUM(CASE WHEN {FemalePredicateSql} THEN 1 ELSE 0 END) AS ColB,
+                                COUNT(*) AS TotalCount
+                            FROM dbo.SLCG_Person
+                            {baseWhere}
+                            GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), 'Unspecified')
+                            ORDER BY TotalCount DESC, BaseName";
+
+                        var dt = FillTable(conn, sql, whereParams);
+                        int grandTotal = 0;
+                        foreach (DataRow r in dt.Rows) grandTotal += Convert.ToInt32(r["TotalCount"]);
+
+                        var rows = new List<Dictionary<string, string>>();
+                        foreach (DataRow r in dt.Rows)
+                        {
+                            string rk = Convert.ToString(r["BaseName"]);
+                            if (!string.IsNullOrEmpty(term) && rk.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            int a = Convert.ToInt32(r["ColA"]);
+                            int b = Convert.ToInt32(r["ColB"]);
+                            int tot = Convert.ToInt32(r["TotalCount"]);
+                            string ratio = b > 0 ? $"{(a * 1.0 / b):0.0} : 1" : (a > 0 ? $"{a} : 0" : "-");
+                            double sharePct = grandTotal > 0 ? tot * 100.0 / grandTotal : 0;
+                            rows.Add(new Dictionary<string, string>
+                            {
+                                { "BaseName", rk },
+                                { "ColA", a.ToString("N0") },
+                                { "ColB", b.ToString("N0") },
+                                { "TotalCount", tot.ToString("N0") },
+                                { "RatioText", ratio },
+                                { "PctText", $"{sharePct:0.1}% of total" }
+                            });
+                        }
+                        Response.Write(serializer.Serialize(new { ok = true, kind = "ratio", rows = rows }));
+                    }
+                    else if (mode == "OFF_SAIL_RATIO" || mode == "GENDER_RATIO" || mode == "SHIPS_CRAFT" || mode == "ESTABLISHMENTS" || mode == "BASE_WISE")
+                    {
+                        bool isGender = (mode == "GENDER_RATIO");
+                        bool isShips = (mode == "SHIPS_CRAFT");
+                        bool isEst = (mode == "ESTABLISHMENTS");
+
+                        var unitClauses = new List<string>();
+                        if (!string.IsNullOrEmpty(baseWhere)) unitClauses.Add(baseWhere.Substring(6));
+                        if (isShips) unitClauses.Add(ShipCraftPredicateSql);
+                        if (isEst) unitClauses.Add("NOT " + ShipCraftPredicateSql);
+                        string unitWhere = unitClauses.Count > 0 ? "WHERE " + string.Join(" AND ", unitClauses) : "";
+
+                        string colAExpr = isGender ? $"SUM(CASE WHEN {MalePredicateSql} THEN 1 ELSE 0 END)" : $"SUM(CASE WHEN {OfficerPredicateSql} THEN 1 ELSE 0 END)";
+                        string colBExpr = isGender ? $"SUM(CASE WHEN {FemalePredicateSql} THEN 1 ELSE 0 END)" : $"SUM(CASE WHEN NOT {OfficerPredicateSql} THEN 1 ELSE 0 END)";
+
+                        string sql = $@"
+                            SELECT
+                                CASE WHEN NULLIF(LTRIM(RTRIM(BASE)),'') IS NULL OR UPPER(LTRIM(RTRIM(BASE))) = 'SELECT'
+                                     THEN '(Unassigned)'
+                                     ELSE LTRIM(RTRIM(BASE)) END AS BaseName,
+                                {colAExpr} AS ColA,
+                                {colBExpr} AS ColB,
+                                COUNT(*) AS TotalCount
+                            FROM dbo.SLCG_Person
+                            {unitWhere}
+                            GROUP BY CASE WHEN NULLIF(LTRIM(RTRIM(BASE)),'') IS NULL OR UPPER(LTRIM(RTRIM(BASE))) = 'SELECT'
+                                          THEN '(Unassigned)' ELSE LTRIM(RTRIM(BASE)) END
+                            ORDER BY TotalCount DESC, BaseName";
+
+                        var dt = FillTable(conn, sql, whereParams);
+                        var rows = new List<Dictionary<string, string>>();
+                        foreach (DataRow r in dt.Rows)
+                        {
+                            string bn = Convert.ToString(r["BaseName"]);
+                            if (!string.IsNullOrEmpty(term) && bn.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            int a = Convert.ToInt32(r["ColA"]);
+                            int b = Convert.ToInt32(r["ColB"]);
+                            int tot = Convert.ToInt32(r["TotalCount"]);
+                            string ratio = isGender
+                                ? (b > 0 ? $"{(a * 1.0 / b):0.0} : 1" : (a > 0 ? $"{a} : 0" : "-"))
+                                : (a > 0 ? $"1 : {(b * 1.0 / a):0.0}" : (b > 0 ? $"0 : {b}" : "-"));
+                            double ap = tot > 0 ? a * 100.0 / tot : 0;
+                            double bp = tot > 0 ? b * 100.0 / tot : 0;
+                            string pct = isGender ? $"M: {ap:0.0}% | F: {bp:0.0}%" : $"Off: {ap:0.0}% | Sail: {bp:0.0}%";
+                            rows.Add(new Dictionary<string, string>
+                            {
+                                { "BaseName", bn },
+                                { "ColA", a.ToString("N0") },
+                                { "ColB", b.ToString("N0") },
+                                { "TotalCount", tot.ToString("N0") },
+                                { "RatioText", ratio },
+                                { "PctText", pct }
+                            });
+                        }
+                        Response.Write(serializer.Serialize(new { ok = true, kind = "ratio", rows = rows }));
+                    }
+                    else
+                    {
+                        var extraClauses = new List<string>();
+                        if (!string.IsNullOrEmpty(baseWhere)) extraClauses.Add(baseWhere.Substring(6));
+                        if (mode == "OFFICER" || mode == "OFFICERS") extraClauses.Add(OfficerPredicateSql);
+                        else if (mode == "SAILOR" || mode == "SAILORS") extraClauses.Add("NOT " + OfficerPredicateSql);
+                        if (!string.IsNullOrEmpty(term))
+                        {
+                            extraClauses.Add("(ISNULL(OFFICIAL_NO_Navy,'') LIKE @term OR ISNULL(OCGN_SLCG_number,'') LIKE @term OR ISNULL(NAME_initial,'') LIKE @term OR ISNULL(FULL_NAME,'') LIKE @term OR ISNULL(RANK_RATE,'') LIKE @term OR ISNULL(BASE,'') LIKE @term OR ISNULL(Station,'') LIKE @term)");
+                            whereParams.Add(new SqlParameter("@term", "%" + term + "%"));
+                        }
+                        string fullWhere = extraClauses.Count > 0 ? "WHERE " + string.Join(" AND ", extraClauses) : "";
+                        string sql = $@"
+                            SELECT TOP 500
+                                COALESCE(NULLIF(LTRIM(RTRIM(OCGN_SLCG_number)),''), NULLIF(LTRIM(RTRIM(OFFICIAL_NO_Navy)),''), LTRIM(RTRIM(NATIONAL_ID))) AS OfficialNo,
+                                COALESCE(NULLIF(LTRIM(RTRIM(NAME_initial)),''), NULLIF(LTRIM(RTRIM(FULL_NAME)),''), LTRIM(RTRIM(NATIONAL_ID))) AS FullName,
+                                ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), '-') AS RankRate,
+                                CASE WHEN {OfficerPredicateSql} THEN 'Officer' ELSE 'Sailor' END AS Category,
+                                ISNULL(NULLIF(LTRIM(RTRIM(BRANCH)),''), '-') AS BranchName,
+                                ISNULL(NULLIF(LTRIM(RTRIM(GENDER)),''), '-') AS Gender,
+                                ISNULL(NULLIF(LTRIM(RTRIM(BASE)),''), '(Unassigned)') AS BaseName,
+                                ISNULL(NULLIF(LTRIM(RTRIM(Station)),''), '(Unassigned)') AS StationName
+                            FROM dbo.SLCG_Person
+                            {fullWhere}
+                            ORDER BY CASE WHEN {OfficerPredicateSql} THEN 0 ELSE 1 END, BaseName, RankRate, OfficialNo";
+
+                        var dt = FillTable(conn, sql, whereParams);
+                        var rows = new List<Dictionary<string, string>>();
+                        foreach (DataRow r in dt.Rows)
+                        {
+                            rows.Add(new Dictionary<string, string>
+                            {
+                                { "OfficialNo", Convert.ToString(r["OfficialNo"]) },
+                                { "FullName", Convert.ToString(r["FullName"]) },
+                                { "RankRate", Convert.ToString(r["RankRate"]) },
+                                { "Category", Convert.ToString(r["Category"]) },
+                                { "BranchName", Convert.ToString(r["BranchName"]) },
+                                { "Gender", Convert.ToString(r["Gender"]) },
+                                { "BaseName", Convert.ToString(r["BaseName"]) },
+                                { "StationName", Convert.ToString(r["StationName"]) }
+                            });
+                        }
+                        Response.Write(serializer.Serialize(new { ok = true, kind = "personnel", rows = rows }));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Response.Write(serializer.Serialize(new { ok = false, error = ex.Message }));
+            }
+            Response.Flush();
+            Response.SuppressContent = true;
+            Context.ApplicationInstance.CompleteRequest();
         }
 
         private static SqlCommand CreateCommand(SqlConnection conn, string sql, List<SqlParameter> templateParams)
@@ -346,6 +591,7 @@ namespace CG_Dashboard
             var btn = sender as LinkButton;
             string mode = btn != null ? btn.CommandArgument : "ALL";
             ViewState["DrilldownMode"] = mode;
+            hdnDrilldownMode.Value = mode;
             txtModalSearch.Text = "";
             LoadDrilldownModal(mode);
         }
@@ -375,7 +621,58 @@ namespace CG_Dashboard
                     string baseWhere = BuildWhereClause(whereParams);
                     string term = (txtModalSearch.Text ?? "").Trim();
 
-                    if (mode == "OFF_SAIL_RATIO" || mode == "GENDER_RATIO" || mode == "SHIPS_CRAFT" || mode == "ESTABLISHMENTS")
+                    if (mode == "RANK_WISE")
+                    {
+                        gvModalPersonnel.Visible = false;
+                        gvModalRatio.Visible = true;
+                        pnlModalSearch.Visible = true;
+
+                        lblModalTitle.Text = "Rank / Rate Wise Complement";
+                        lblModalSubtitle.Text = "Total personnel numbers available under each Rank / Rate";
+
+                        gvModalRatio.Columns[0].HeaderText = "Rank / Rate";
+                        gvModalRatio.Columns[1].HeaderText = "Male";
+                        gvModalRatio.Columns[2].HeaderText = "Female";
+
+                        string sql = $@"
+                            SELECT
+                                ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), 'Unspecified') AS BaseName,
+                                SUM(CASE WHEN {MalePredicateSql} THEN 1 ELSE 0 END) AS ColA,
+                                SUM(CASE WHEN {FemalePredicateSql} THEN 1 ELSE 0 END) AS ColB,
+                                COUNT(*) AS TotalCount
+                            FROM dbo.SLCG_Person
+                            {baseWhere}
+                            GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(RANK_RATE)),''), 'Unspecified')
+                            ORDER BY TotalCount DESC, BaseName";
+
+                        var dt = FillTable(conn, sql, whereParams);
+                        int grandTotal = 0;
+                        foreach (DataRow r in dt.Rows) grandTotal += Convert.ToInt32(r["TotalCount"]);
+
+                        dt.Columns.Add("RatioText", typeof(string));
+                        dt.Columns.Add("PctText", typeof(string));
+
+                        for (int i = dt.Rows.Count - 1; i >= 0; i--)
+                        {
+                            DataRow r = dt.Rows[i];
+                            string rk = Convert.ToString(r["BaseName"]);
+                            if (!string.IsNullOrEmpty(term) && rk.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
+                            {
+                                dt.Rows.RemoveAt(i);
+                                continue;
+                            }
+                            int a = Convert.ToInt32(r["ColA"]);
+                            int b = Convert.ToInt32(r["ColB"]);
+                            int tot = Convert.ToInt32(r["TotalCount"]);
+                            r["RatioText"] = b > 0 ? $"{(a * 1.0 / b):0.0} : 1" : (a > 0 ? $"{a} : 0" : "-");
+                            double sharePct = grandTotal > 0 ? tot * 100.0 / grandTotal : 0;
+                            r["PctText"] = $"{sharePct:0.1}% of total";
+                        }
+
+                        gvModalRatio.DataSource = dt;
+                        gvModalRatio.DataBind();
+                    }
+                    else if (mode == "OFF_SAIL_RATIO" || mode == "GENDER_RATIO" || mode == "SHIPS_CRAFT" || mode == "ESTABLISHMENTS" || mode == "BASE_WISE")
                     {
                         gvModalPersonnel.Visible = false;
                         gvModalRatio.Visible = true;
@@ -384,6 +681,7 @@ namespace CG_Dashboard
                         bool isGender = (mode == "GENDER_RATIO");
                         bool isShips = (mode == "SHIPS_CRAFT");
                         bool isEst = (mode == "ESTABLISHMENTS");
+                        bool isBaseWise = (mode == "BASE_WISE");
 
                         if (isShips)
                         {
@@ -394,6 +692,11 @@ namespace CG_Dashboard
                         {
                             lblModalTitle.Text = "Establishments Complement Details";
                             lblModalSubtitle.Text = "All Coast Guard Shore Establishments & Headquarters with Officer, Sailor, and Ratio breakdown";
+                        }
+                        else if (isBaseWise)
+                        {
+                            lblModalTitle.Text = "Base / Ships Wise Complement Details";
+                            lblModalSubtitle.Text = "Total Officer and Sailor complement across all Bases and Ships";
                         }
                         else
                         {
@@ -475,12 +778,12 @@ namespace CG_Dashboard
                         if (!string.IsNullOrEmpty(baseWhere))
                             extraClauses.Add(baseWhere.Substring(6));
 
-                        if (mode == "OFFICER")
+                        if (mode == "OFFICER" || mode == "OFFICERS")
                         {
                             extraClauses.Add(OfficerPredicateSql);
                             lblModalTitle.Text = "Officers Complement Details";
                         }
-                        else if (mode == "SAILOR")
+                        else if (mode == "SAILOR" || mode == "SAILORS")
                         {
                             extraClauses.Add("NOT " + OfficerPredicateSql);
                             lblModalTitle.Text = "Sailors Complement Details";
