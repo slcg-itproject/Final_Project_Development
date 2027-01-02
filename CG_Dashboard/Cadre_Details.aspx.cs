@@ -506,7 +506,16 @@ namespace CG_Dashboard
                     else
                     {
                         var extraClauses = new List<string>();
-                        if (!string.IsNullOrEmpty(baseWhere)) extraClauses.Add(baseWhere.Substring(6));
+                        if (!string.IsNullOrEmpty(term))
+                        {
+                            whereParams.Clear();
+                            string searchBaseWhere = BuildWhereClause(whereParams, "ALL", baseVal, cat);
+                            if (!string.IsNullOrEmpty(searchBaseWhere)) extraClauses.Add(searchBaseWhere.Substring(6));
+                        }
+                        else if (!string.IsNullOrEmpty(baseWhere))
+                        {
+                            extraClauses.Add(baseWhere.Substring(6));
+                        }
                         if (mode == "OFFICER" || mode == "OFFICERS") extraClauses.Add(OfficerPredicateSql);
                         else if (mode == "SAILOR" || mode == "SAILORS") extraClauses.Add("NOT " + OfficerPredicateSql);
                         AppendPersonnelSearchClauses(term, extraClauses, whereParams);
@@ -795,8 +804,17 @@ namespace CG_Dashboard
                         pnlModalSearch.Visible = true;
 
                         var extraClauses = new List<string>();
-                        if (!string.IsNullOrEmpty(baseWhere))
+                        if (!string.IsNullOrEmpty(term))
+                        {
+                            whereParams.Clear();
+                            string searchBaseWhere = BuildWhereClause(whereParams, "ALL");
+                            if (!string.IsNullOrEmpty(searchBaseWhere))
+                                extraClauses.Add(searchBaseWhere.Substring(6));
+                        }
+                        else if (!string.IsNullOrEmpty(baseWhere))
+                        {
                             extraClauses.Add(baseWhere.Substring(6));
+                        }
 
                         if (mode == "OFFICER" || mode == "OFFICERS")
                         {

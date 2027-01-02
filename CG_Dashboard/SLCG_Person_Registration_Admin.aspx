@@ -7,8 +7,37 @@
             border: 1px solid #d9e4eb;
             box-shadow: 0 6px 20px rgba(15, 49, 73, 0.06);
             background: #ffffff;
-            overflow: hidden;
+            overflow: visible;
         }
+        .sdd-wrap { position: relative; width: 100%; }
+        .sdd-native-hidden { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; }
+        .sdd-trigger {
+            width: 100%; height: 40px; padding: 0.45rem 2.2rem 0.45rem 0.85rem;
+            font-size: 0.9rem; color: #1d3547; background: #ffffff;
+            border: 1px solid #cbd8e3; border-radius: 8px; text-align: left; cursor: pointer;
+            position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sdd-trigger:focus { outline: none; border-color: #145b82; box-shadow: 0 0 0 3px rgba(20, 91, 130, 0.14); }
+        .sdd-trigger::after {
+            content: "\f078"; font-family: "Font Awesome 5 Free"; font-weight: 900; font-size: 0.75rem;
+            color: #4a6375; position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); pointer-events: none;
+        }
+        .sdd-menu {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1050;
+            background: #ffffff; border: 1px solid #c9d8e4; border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(13, 59, 86, 0.16); display: none; overflow: hidden;
+        }
+        .sdd-wrap.open .sdd-menu { display: block; }
+        .sdd-search-box { padding: 0.5rem; border-bottom: 1px solid #e6eef4; background: #f8fbfd; }
+        .sdd-search-input {
+            width: 100%; height: 36px; padding: 0.35rem 0.7rem; font-size: 0.88rem;
+            border: 1px solid #cbd8e3; border-radius: 7px; outline: none;
+        }
+        .sdd-search-input:focus { border-color: #145b82; box-shadow: 0 0 0 2px rgba(20, 91, 130, 0.14); }
+        .sdd-list { max-height: 240px; overflow-y: auto; margin: 0; padding: 0.25rem 0; list-style: none; }
+        .sdd-item { padding: 0.45rem 0.8rem; font-size: 0.88rem; color: #1e3547; cursor: pointer; }
+        .sdd-item:hover, .sdd-item.active { background: #eaf4fb; color: #0b3954; font-weight: 600; }
+        .sdd-empty { padding: 0.65rem 0.8rem; font-size: 0.85rem; color: #7a8fa0; text-align: center; }
         .admin-card-title {
             font-size: 1rem;
             font-weight: 700;
@@ -121,7 +150,7 @@
                         <label for="<%= ddlAccessUser.ClientID %>" class="admin-label">
                             User <span class="required-star">*</span>
                         </label>
-                        <asp:DropDownList ID="ddlAccessUser" runat="server" CssClass="form-control"></asp:DropDownList>
+                        <asp:DropDownList ID="ddlAccessUser" runat="server" CssClass="form-control js-searchable-select"></asp:DropDownList>
                     </div>
                     <div class="col-md-4 mb-3">
                         <label for="<%= ddlAccessLevel.ClientID %>" class="admin-label">
@@ -129,13 +158,10 @@
                         </label>
                         <asp:DropDownList ID="ddlAccessLevel" runat="server" CssClass="form-control">
                             <asp:ListItem Text="Full Access (All Options + CRUD)" Value="Full Access"></asp:ListItem>
-                            <asp:ListItem Text="Update/View Personal, Print/View ID &amp; Update/View Training (No CRUD)" Value="Standard Full"></asp:ListItem>
-                            <asp:ListItem Text="Register &amp; Search Personnel" Value="Register & Search"></asp:ListItem>
-                            <asp:ListItem Text="Print SLCG ID &amp; Search" Value="Print ID"></asp:ListItem>
-                            <asp:ListItem Text="Update &amp; View Training Details Only" Value="Training"></asp:ListItem>
-                            <asp:ListItem Text="Training CRUD &amp; View (Add, View, Edit &amp; Delete Courses/Types)" Value="Training CRUD"></asp:ListItem>
-                            <asp:ListItem Text="View Training Details Only" Value="View Training"></asp:ListItem>
-                            <asp:ListItem Text="View Only (Search Personnel &amp; View Training)" Value="View Only"></asp:ListItem>
+                            <asp:ListItem Text="View Personal Details, ID Card Details &amp; Print ID Only" Value="Print ID"></asp:ListItem>
+                            <asp:ListItem Text="View &amp; Add Personal Details Only" Value="Register &amp; Search"></asp:ListItem>
+                            <asp:ListItem Text="View &amp; CRUD Personal Details (Add, Edit, Active/Inactive)" Value="Person CRUD"></asp:ListItem>
+                            <asp:ListItem Text="View Personal Details &amp; Add Training Details Only" Value="Search &amp; Training"></asp:ListItem>
                         </asp:DropDownList>
                     </div>
                     <div class="col-md-3 mb-3">
@@ -379,4 +405,91 @@
             </div>
         </asp:Panel>
     </div>
+
+    <script type="text/javascript">
+        (function () {
+            function initSearchableSelect(sel) {
+                if (!sel || sel.dataset.sddInit === '1') return;
+                sel.dataset.sddInit = '1';
+
+                var wrap = document.createElement('div');
+                wrap.className = 'sdd-wrap';
+                sel.parentNode.insertBefore(wrap, sel);
+                wrap.appendChild(sel);
+                sel.classList.add('sdd-native-hidden');
+
+                var trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'sdd-trigger';
+                wrap.appendChild(trigger);
+
+                var menu = document.createElement('div');
+                menu.className = 'sdd-menu';
+                menu.innerHTML = '<div class="sdd-search-box"><input type="text" class="sdd-search-input" placeholder="Type name, NIC, or login ID to filter..." autocomplete="off" /></div><ul class="sdd-list"></ul>';
+                wrap.appendChild(menu);
+
+                var searchInput = menu.querySelector('.sdd-search-input');
+                var listEl = menu.querySelector('.sdd-list');
+
+                function syncTrigger() {
+                    var opt = sel.options[sel.selectedIndex];
+                    trigger.textContent = opt ? opt.text : '-- Select Active User --';
+                }
+
+                function buildItems(filterText) {
+                    var q = (filterText || '').trim().toUpperCase();
+                    listEl.innerHTML = '';
+                    var count = 0;
+                    for (var i = 0; i < sel.options.length; i++) {
+                        var opt = sel.options[i];
+                        var txt = opt.text || '';
+                        if (q && i > 0 && txt.toUpperCase().indexOf(q) === -1) continue;
+                        if (q && i === 0) continue;
+                        var li = document.createElement('li');
+                        li.className = 'sdd-item' + (i === sel.selectedIndex ? ' active' : '');
+                        li.textContent = txt;
+                        li.dataset.idx = String(i);
+                        li.addEventListener('click', function () {
+                            sel.selectedIndex = parseInt(this.dataset.idx, 10);
+                            syncTrigger();
+                            wrap.classList.remove('open');
+                        });
+                        listEl.appendChild(li);
+                        count++;
+                    }
+                    if (count === 0) {
+                        var empty = document.createElement('li');
+                        empty.className = 'sdd-empty';
+                        empty.textContent = 'No matching users found';
+                        listEl.appendChild(empty);
+                    }
+                }
+
+                trigger.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var wasOpen = wrap.classList.contains('open');
+                    document.querySelectorAll('.sdd-wrap.open').forEach(function (w) { w.classList.remove('open'); });
+                    if (!wasOpen) {
+                        wrap.classList.add('open');
+                        searchInput.value = '';
+                        buildItems('');
+                        setTimeout(function () { searchInput.focus(); }, 10);
+                    }
+                });
+
+                searchInput.addEventListener('input', function () {
+                    buildItems(searchInput.value);
+                });
+
+                menu.addEventListener('click', function (e) { e.stopPropagation(); });
+                syncTrigger();
+            }
+
+            document.addEventListener('click', function () {
+                document.querySelectorAll('.sdd-wrap.open').forEach(function (w) { w.classList.remove('open'); });
+            });
+
+            document.querySelectorAll('select.js-searchable-select').forEach(initSearchableSelect);
+        })();
+    </script>
 </asp:Content>

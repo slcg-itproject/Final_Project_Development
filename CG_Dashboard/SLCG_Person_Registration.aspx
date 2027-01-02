@@ -332,7 +332,14 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-md-12 mb-3">
+                        <div class="col-md-4 mb-3">
+                            <label for="<%= txtScgnNo.ClientID %>" class="form-label-strong">
+                                SCGN NO.
+                            </label>
+                            <asp:TextBox ID="txtScgnNo" runat="server" CssClass="form-control reg-input js-uppercase" MaxLength="30" placeholder="e.g. 5768"></asp:TextBox>
+                            <span class="field-hint">Enter SCGN / OCGN number manually (if applicable)</span>
+                        </div>
+                        <div class="col-md-8 mb-3">
                             <label for="<%= ddlBaseShip.ClientID %>" class="form-label-strong">
                                 Base / Ship <span class="required-star">*</span>
                             </label>

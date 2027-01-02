@@ -8,6 +8,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Label lblResultCount;
         protected global::System.Web.UI.WebControls.TextBox txtSearch;
         protected global::System.Web.UI.WebControls.DropDownList ddlCategory;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAvailability;
         protected global::System.Web.UI.WebControls.DropDownList ddlBaseShip;
         protected global::System.Web.UI.WebControls.Button btnSearch;
         protected global::System.Web.UI.WebControls.Button btnClear;
@@ -45,6 +46,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.DropDownList ddlEditRankRate;
         protected global::System.Web.UI.WebControls.TextBox txtEditSLN;
         protected global::System.Web.UI.WebControls.DropDownList ddlEditBase;
+        protected global::System.Web.UI.WebControls.DropDownList ddlEditAvailability;
         protected global::System.Web.UI.WebControls.TextBox txtEditInitials;
         protected global::System.Web.UI.WebControls.TextBox txtEditFirstName;
         protected global::System.Web.UI.WebControls.TextBox txtEditSurname;

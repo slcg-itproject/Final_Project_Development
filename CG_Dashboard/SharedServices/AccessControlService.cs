@@ -459,7 +459,8 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                     key.Equals("/SLCG_Person_Search.aspx", StringComparison.OrdinalIgnoreCase) ||
                     key.Equals("/SLCG_Print_ID.aspx", StringComparison.OrdinalIgnoreCase) ||
                     key.Equals("/SLCG_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
-                    key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase))
+                    key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Mark_Availability.aspx", StringComparison.OrdinalIgnoreCase))
                 {
                     Grant regGrant;
                     if (snapshot.Grants.TryGetValue(key, out regGrant) && regGrant.Access)
@@ -521,7 +522,8 @@ SELECT PageUrl,AllowAccess,AllowActions FROM dbo.UserPagePermissions WHERE NIC_N
                     key.Equals("/SLCG_Person_Search.aspx", StringComparison.OrdinalIgnoreCase) ||
                     key.Equals("/SLCG_Print_ID.aspx", StringComparison.OrdinalIgnoreCase) ||
                     key.Equals("/SLCG_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
-                    key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase))
+                    key.Equals("/SLCG_View_Training_Details.aspx", StringComparison.OrdinalIgnoreCase) ||
+                    key.Equals("/SLCG_Mark_Availability.aspx", StringComparison.OrdinalIgnoreCase))
                 {
                     Grant regGrant;
                     if (snapshot.Grants.TryGetValue(key, out regGrant)) return regGrant.Access && regGrant.Actions;

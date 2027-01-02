@@ -11,6 +11,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.WebControls.Panel pnlRate;
         protected global::System.Web.UI.WebControls.DropDownList ddlRate;
         protected global::System.Web.UI.WebControls.TextBox txtOfficialNoSLN;
+        protected global::System.Web.UI.WebControls.TextBox txtScgnNo;
         protected global::System.Web.UI.WebControls.DropDownList ddlBaseShip;
         protected global::System.Web.UI.WebControls.TextBox txtInitials;
         protected global::System.Web.UI.WebControls.TextBox txtFirstName;

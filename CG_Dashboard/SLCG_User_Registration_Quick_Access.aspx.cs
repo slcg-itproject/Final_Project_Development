@@ -27,6 +27,7 @@ namespace CG_Dashboard
             divPrintIdCard.Visible = CanUseFeature(nic, "printid");
             divTrainingCard.Visible = CanUseFeature(nic, "training");
             divViewTrainingCard.Visible = CanUseFeature(nic, "viewtraining");
+            if (divMarkAvailabilityCard != null) divMarkAvailabilityCard.Visible = CanUseFeature(nic, "markavailability");
             divAdminCard.Visible = isAdmin;
         }
 
@@ -77,7 +78,11 @@ namespace CG_Dashboard
             }
             if (string.Equals(level, "Standard Full", StringComparison.OrdinalIgnoreCase))
             {
-                return feature == "register" || feature == "search" || feature == "printid" || feature == "training" || feature == "viewtraining";
+                return feature == "register" || feature == "search" || feature == "printid" || feature == "training" || feature == "viewtraining" || feature == "markavailability" || feature == "edit_person";
+            }
+            if (string.Equals(level, "Person CRUD", StringComparison.OrdinalIgnoreCase))
+            {
+                return feature == "register" || feature == "search" || feature == "edit_person" || feature == "markavailability";
             }
             if (string.Equals(level, "Register & Search", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(level, "Register Only", StringComparison.OrdinalIgnoreCase))
@@ -95,6 +100,10 @@ namespace CG_Dashboard
             if (string.Equals(level, "Training", StringComparison.OrdinalIgnoreCase))
             {
                 return feature == "training" || feature == "viewtraining";
+            }
+            if (string.Equals(level, "Search & Training", StringComparison.OrdinalIgnoreCase))
+            {
+                return feature == "search" || feature == "training" || feature == "viewtraining";
             }
             if (string.Equals(level, "View Training", StringComparison.OrdinalIgnoreCase))
             {

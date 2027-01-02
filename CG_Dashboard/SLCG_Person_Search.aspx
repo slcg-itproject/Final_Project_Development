@@ -119,7 +119,7 @@
 
             <div class="p-4">
                 <div class="row align-items-end">
-                    <div class="col-md-5 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label for="<%= txtSearch.ClientID %>" class="search-label">NIC / Official No (SLN) / Name</label>
                         <asp:TextBox ID="txtSearch" runat="server" CssClass="form-control" placeholder="Enter NIC, SLN number, initials, first name, or surname..."></asp:TextBox>
                     </div>
@@ -131,7 +131,15 @@
                             <asp:ListItem Text="Sailor" Value="SAILOR"></asp:ListItem>
                         </asp:DropDownList>
                     </div>
-                    <div class="col-md-3 mb-3">
+                    <div class="col-md-2 mb-3">
+                        <label for="<%= ddlAvailability.ClientID %>" class="search-label">Availability</label>
+                        <asp:DropDownList ID="ddlAvailability" runat="server" CssClass="form-control">
+                            <asp:ListItem Text="All Personnel" Value=""></asp:ListItem>
+                            <asp:ListItem Text="Active Personnel" Value="ACTIVE"></asp:ListItem>
+                            <asp:ListItem Text="Inactive Personnel" Value="INACTIVE"></asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div class="col-md-2 mb-3">
                         <label for="<%= ddlBaseShip.ClientID %>" class="search-label">Base / Ship</label>
                         <asp:DropDownList ID="ddlBaseShip" runat="server" CssClass="form-control"></asp:DropDownList>
                     </div>
@@ -339,6 +347,14 @@
                             <label class="detail-label">Date of Birth</label>
                             <asp:TextBox ID="txtEditDOB" runat="server" TextMode="Date" CssClass="form-control form-control-sm"></asp:TextBox>
                         </div>
+                        <div class="col-md-3 mb-2">
+                            <label class="detail-label">Availability (SLCG Status)</label>
+                            <asp:DropDownList ID="ddlEditAvailability" runat="server" CssClass="form-control form-control-sm">
+                                <asp:ListItem Text="ON STATION" Value="ON STATION"></asp:ListItem>
+                                <asp:ListItem Text="AVAILABLE" Value="AVAILABLE"></asp:ListItem>
+                                <asp:ListItem Text="OUT OF STATION" Value="OUT OF STATION"></asp:ListItem>
+                            </asp:DropDownList>
+                        </div>
 
                         <div class="col-md-3 mb-2">
                             <label class="detail-label">Blood Group</label>
@@ -534,10 +550,12 @@
                 }
                 activeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
+                var ddlAvail = document.getElementById('<%= ddlAvailability.ClientID %>');
                 var q = encodeURIComponent(txtSearch.value.trim());
                 var cat = encodeURIComponent(ddlCategory ? ddlCategory.value : '');
                 var base = encodeURIComponent(ddlBaseShip ? ddlBaseShip.value : '');
-                var url = 'SLCG_Person_Search.aspx?ajax=1&q=' + q + '&cat=' + cat + '&base=' + base;
+                var avail = encodeURIComponent(ddlAvail ? ddlAvail.value : '');
+                var url = 'SLCG_Person_Search.aspx?ajax=1&q=' + q + '&cat=' + cat + '&base=' + base + '&avail=' + avail;
 
                 fetch(url, activeController ? { signal: activeController.signal } : {})
                     .then(function (res) { return res.json(); })
@@ -559,6 +577,8 @@
             txtSearch.addEventListener('input', scheduleSearch);
             if (ddlCategory) ddlCategory.addEventListener('change', runLiveSearch);
             if (ddlBaseShip) ddlBaseShip.addEventListener('change', runLiveSearch);
+            var ddlAvailabilityEl = document.getElementById('<%= ddlAvailability.ClientID %>');
+            if (ddlAvailabilityEl) ddlAvailabilityEl.addEventListener('change', runLiveSearch);
         })();
     </script>
 </asp:Content>

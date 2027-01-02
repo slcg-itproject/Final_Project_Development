@@ -213,6 +213,7 @@
     <Content Include="SLCG_Person_Registration_Admin.aspx" />
     <Content Include="SLCG_Person_Search.aspx" />
     <Content Include="SLCG_Print_ID.aspx" />
+    <Content Include="SLCG_Mark_Availability.aspx" />
     <Content Include="SLCG_Training_Details.aspx" />
     <Content Include="SLCG_View_Training_Details.aspx" />
     <Content Include="Asset_Management_Registry.aspx" />
@@ -2655,6 +2656,13 @@
     </Compile>
     <Compile Include="SLCG_Print_ID.aspx.designer.cs">
       <DependentUpon>SLCG_Print_ID.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SLCG_Mark_Availability.aspx.cs">
+      <DependentUpon>SLCG_Mark_Availability.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SLCG_Mark_Availability.aspx.designer.cs">
+      <DependentUpon>SLCG_Mark_Availability.aspx</DependentUpon>
     </Compile>
     <Compile Include="SLCG_Training_Details.aspx.cs">
       <DependentUpon>SLCG_Training_Details.aspx</DependentUpon>

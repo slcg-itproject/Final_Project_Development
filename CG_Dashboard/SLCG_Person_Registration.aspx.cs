@@ -148,6 +148,7 @@ namespace CG_Dashboard
             string rankOrRate = (isOfficer ? ddlRank.SelectedValue : ddlRate.SelectedValue ?? string.Empty).Trim().ToUpperInvariant();
 
             string officialNoSLN = (txtOfficialNoSLN.Text ?? string.Empty).Trim().ToUpperInvariant();
+            string scgnNo = (txtScgnNo.Text ?? string.Empty).Trim().ToUpperInvariant();
             string baseShip = (ddlBaseShip.SelectedValue ?? string.Empty).Trim().ToUpperInvariant();
 
             string initials = (txtInitials.Text ?? string.Empty).Trim().ToUpperInvariant();
@@ -337,11 +338,11 @@ namespace CG_Dashboard
 
                     const string insertSql = @"
 INSERT INTO dbo.SLCG_Person
-    (NATIONAL_ID, NIC_OLD, OFFICIAL_NO_Navy, PersonType, RANK_RATE, FIRST_NAME, NAME_initial, NAME_surname, FULL_NAME, GENDER,
+    (NATIONAL_ID, NIC_OLD, OFFICIAL_NO_Navy, OCGN_SLCG_number, PersonType, RANK_RATE, FIRST_NAME, NAME_initial, NAME_surname, FULL_NAME, GENDER,
      BASE, Station, DATE_OF_BIRTH, BLOOD_GROUP, HEIGHT, EYE_COLOR, IdentificationMarks,
      PERMANENT_ADDRESS, NEAREST_TOWN, EMAIL_ADDRESS, mobile, PERMANENT_TELEPHONE, CONTACT_NUMBERS, PHOTO_PATH, AVAILABILITY)
 VALUES
-    (@NIC, @NICOld, @OfficialNoSLN, @PersonType, @RankRate, @FirstName, @Initials, @Surname, @FullName, @Gender,
+    (@NIC, @NICOld, @OfficialNoSLN, @ScgnNo, @PersonType, @RankRate, @FirstName, @Initials, @Surname, @FullName, @Gender,
      @BaseShip, @BaseShip, @DOB, @BloodGroup, @Height, @EyeColor, @IdentificationMarks,
      @PermanentAddress, @NearestTown, @EmailAddress, @Mobile, @Telephone, @ContactNumbers, @PhotoPath, 'AVAILABLE');";
 
@@ -350,6 +351,7 @@ VALUES
                         insCmd.Parameters.AddWithValue("@NIC", Truncate(primaryNic, 30));
                         insCmd.Parameters.AddWithValue("@NICOld", string.IsNullOrEmpty(nicOld) ? (object)DBNull.Value : Truncate(nicOld, 30));
                         insCmd.Parameters.AddWithValue("@OfficialNoSLN", Truncate(officialNoSLN, 30));
+                        insCmd.Parameters.AddWithValue("@ScgnNo", string.IsNullOrEmpty(scgnNo) ? (object)DBNull.Value : Truncate(scgnNo, 30));
                         insCmd.Parameters.AddWithValue("@PersonType", Truncate(category, 10));
                         insCmd.Parameters.AddWithValue("@RankRate", Truncate(rankOrRate, 50));
                         insCmd.Parameters.AddWithValue("@FirstName", Truncate(firstName, 100));
@@ -407,6 +409,7 @@ VALUES
             if (ddlBloodGroup.Items.Count > 0) ddlBloodGroup.SelectedIndex = 0;
 
             txtOfficialNoSLN.Text = string.Empty;
+            txtScgnNo.Text = string.Empty;
             txtInitials.Text = string.Empty;
             txtFirstName.Text = string.Empty;
             txtSurname.Text = string.Empty;

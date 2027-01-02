@@ -17,6 +17,7 @@ namespace CG_Dashboard
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divPrintIdCard;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divTrainingCard;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divViewTrainingCard;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divMarkAvailabilityCard;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divAdminCard;
     }
 }

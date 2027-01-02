@@ -34,6 +34,7 @@
         .icon-print-id { background: linear-gradient(135deg, #1b6b3a, #28a745); color: #ffffff !important; }
         .icon-training { background: linear-gradient(135deg, #b45309, #f59e0b); color: #ffffff !important; }
         .icon-view-training { background: linear-gradient(135deg, #6d28d9, #8b5cf6); color: #ffffff !important; }
+        .icon-availability { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #ffffff !important; }
         .icon-admin { background: linear-gradient(135deg, #3c40c6, #575fcf); color: #ffffff !important; }
     </style>
 </asp:Content>
@@ -157,6 +158,27 @@
                         <div>
                             <span class="btn btn-primary btn-block font-weight-bold w-100" style="background-color: #6d28d9; border-color: #6d28d9;">
                                 <i class="fas fa-arrow-right mr-1"></i> View Training Details
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-md-6 col-lg-4 mb-4" id="divMarkAvailabilityCard" runat="server" visible="false">
+                <a href="SLCG_Mark_Availability.aspx" class="card speed-access-card shadow-sm h-100 text-decoration-none text-dark">
+                    <div class="card-body d-flex flex-column justify-content-between p-4">
+                        <div class="speed-access-header">
+                            <span class="speed-access-icon icon-availability">
+                                <i class="fas fa-calendar-check"></i>
+                            </span>
+                            <div>
+                                <h5 class="card-title font-weight-bold mb-1">Active/Inactive User</h5>
+                                <p class="card-text text-muted small mb-0">Search Officer or Sailor in real time and mark Active / Inactive status with reason.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="btn btn-block font-weight-bold w-100 text-white" style="background-color: #0f766e; border-color: #0f766e;">
+                                <i class="fas fa-arrow-right mr-1"></i> Active/Inactive User
                             </span>
                         </div>
                     </div>

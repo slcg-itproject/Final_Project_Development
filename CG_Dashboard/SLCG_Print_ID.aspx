@@ -1,7 +1,7 @@
 <%@ Page Title="Print SLCG ID - SLCG" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="SLCG_Print_ID.aspx.cs" Inherits="CG_Dashboard.SLCG_Print_ID" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <style>
+    <style id="slcgPrintStyles">
         .print-panel {
             border-radius: 14px;
             border: 1px solid #d6e2ec;
@@ -318,10 +318,11 @@
             }
             .a4-card-slot {
                 position: absolute;
-                top: calc(15mm + var(--offset-y, 0mm));
+                top: calc(118.5mm + var(--offset-y, 0mm));
                 left: calc(62.5mm + var(--offset-x, 0mm));
-                width: 8.5cm;
-                height: 6cm;
+                width: 85mm;
+                height: 60mm;
+                box-sizing: border-box;
             }
             .slcg-card-exact {
                 box-shadow: none !important;
@@ -465,6 +466,13 @@
                                 <img id="detPhoto" src="" alt="Photo" style="display: none; width: 100%; height: 100%; object-fit: cover;" />
                                 <span id="detNoPhoto" class="text-muted small font-weight-bold">No Photo</span>
                             </div>
+                            <div class="mt-2 d-flex justify-content-center align-items-center flex-wrap" style="gap: 0.45rem;">
+                                <input type="file" id="fuIdPhoto" accept=".jpg,.jpeg,.png" class="form-control-file form-control-sm" style="width: auto; max-width: 220px;" />
+                                <button type="button" id="btnUploadIdPhoto" class="btn btn-sm btn-outline-primary font-weight-bold">
+                                    <i class="fas fa-camera mr-1"></i> Upload &amp; Use New Photo
+                                </button>
+                            </div>
+                            <small id="lblPhotoUploadStatus" class="d-block mt-1 text-muted">Upload JPG/PNG (max 2 MB) to update ID card photo before printing.</small>
                         </div>
                         <div class="col-md-4"><div class="detail-label">Category</div><div class="detail-value" id="detCategory">-</div></div>
                         <div class="col-md-4"><div class="detail-label">Rank / Rate</div><div class="detail-value" id="detRankRate">-</div></div>
@@ -602,9 +610,9 @@
                             <input type="date" id="txtPreviewValidTill" class="form-control form-control-sm" />
                         </div>
                         <div class="col-md-3 d-flex align-items-center mb-2" style="gap: 0.4rem;">
-                            <label class="small mb-0 text-nowrap">X/Y (mm):</label>
-                            <input type="number" id="numOffsetX" class="form-control form-control-sm" value="0" step="0.5" title="Left Offset (mm)" />
-                            <input type="number" id="numOffsetY" class="form-control form-control-sm" value="0" step="0.5" title="Top Offset (mm)" />
+                            <label class="small font-weight-bold text-dark mb-0 text-nowrap">X/Y (mm):</label>
+                            <input type="number" id="numOffsetX" class="form-control form-control-sm" style="min-width: 0;" value="0" step="0.5" title="Left Offset (mm)" />
+                            <input type="number" id="numOffsetY" class="form-control form-control-sm" style="min-width: 0;" value="0" step="0.5" title="Top Offset (mm)" />
                         </div>
                     </div>
 
@@ -674,7 +682,10 @@
             <div class="slcg-front-bottom">
                 <div class="slcg-front-photo">
                     <img data-bind="photoImg" src="" alt="Photo" style="display: none;" />
-                    <span data-bind="noPhoto">NO PHOTO</span>
+                    <span data-bind="noPhoto" style="text-align: center; color: #64748b; line-height: 1.15;">
+                        <i class="fas fa-user" style="font-size: 1.4rem; color: #94a3b8; display: block; margin-bottom: 1mm;"></i>
+                        <span style="font-size: 5.5pt; font-weight: 700;">UPLOAD PHOTO</span>
+                    </span>
                 </div>
                 <div class="slcg-front-dates">
                     <div class="slcg-date-block">
@@ -985,14 +996,15 @@
                 var img = node.querySelector('[data-bind="photoImg"]');
                 var noPhoto = node.querySelector('[data-bind="noPhoto"]');
                 if (img && noPhoto) {
-                    if (d.photoDataUri) {
-                        img.src = d.photoDataUri;
+                    var cardPhoto = d.idCardPhotoUri || '';
+                    if (cardPhoto) {
+                        img.src = cardPhoto;
                         img.style.display = 'block';
                         noPhoto.style.display = 'none';
                     } else {
                         img.src = '';
                         img.style.display = 'none';
-                        noPhoto.style.display = 'inline';
+                        noPhoto.style.display = 'inline-block';
                     }
                 }
 
@@ -1025,6 +1037,7 @@
 
             function renderAllCards() {
                 if (!selectedDetail) return;
+                renderCardsInto('detFrontHost', 'detBackHost');
                 renderCardsInto('previewFrontHost', 'previewBackHost');
                 renderCardsInto('a4FrontSlot', 'a4BackSlot');
             }
@@ -1190,20 +1203,89 @@
                 });
             }
 
-            document.getElementById('btnPrintFront').addEventListener('click', function () {
+            function printExactSide(side) {
                 applyOffsets();
                 logIdIssue();
-                document.body.classList.remove('printing-back');
-                document.body.classList.add('printing-front');
-                window.print();
+                var slotEl = document.getElementById(side === 'front' ? 'a4FrontSlot' : 'a4BackSlot');
+                var styleEl = document.getElementById('slcgPrintStyles');
+                if (!slotEl || !styleEl) {
+                    document.body.classList.remove('printing-front', 'printing-back');
+                    document.body.classList.add(side === 'front' ? 'printing-front' : 'printing-back');
+                    window.print();
+                    return;
+                }
+
+                var offX = (numOffsetX && numOffsetX.value) ? (parseFloat(numOffsetX.value) || 0) : 0;
+                var offY = (numOffsetY && numOffsetY.value) ? (parseFloat(numOffsetY.value) || 0) : 0;
+                var topMm = 118.5 + offY;
+                var leftMm = 62.5 + offX;
+
+                var oldFrame = document.getElementById('slcgPrintFrame');
+                if (oldFrame) oldFrame.parentNode.removeChild(oldFrame);
+
+                var iframe = document.createElement('iframe');
+                iframe.id = 'slcgPrintFrame';
+                iframe.style.position = 'fixed';
+                iframe.style.right = '0';
+                iframe.style.bottom = '0';
+                iframe.style.width = '0';
+                iframe.style.height = '0';
+                iframe.style.border = '0';
+                document.body.appendChild(iframe);
+
+                var doc = iframe.contentWindow.document;
+                doc.open();
+                doc.write('<!DOCTYPE html><html><head><base href="' + window.location.href + '">' +
+                    '<style>' + styleEl.innerHTML +
+                    '@page{size:A4 portrait;margin:0;}' +
+                    'html,body{width:210mm;height:297mm;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+                    '#a4PrintSheet{display:block!important;position:relative!important;width:210mm!important;height:297mm!important;margin:0!important;padding:0!important;background:#fff!important;}' +
+                    '.print-slot{position:absolute;top:' + topMm + 'mm;left:' + leftMm + 'mm;width:85mm;height:60mm;box-sizing:border-box;}' +
+                    '.slcg-card-exact{width:85mm!important;height:60mm!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+                    '@media print{html,body,#a4PrintSheet,#a4PrintSheet *{visibility:visible!important;}}' +
+                    '</style></head><body>' +
+                    '<div id="a4PrintSheet"><div class="print-slot">' + slotEl.innerHTML + '</div></div>' +
+                    '</body></html>');
+                doc.close();
+
+                var printed = false;
+                function triggerIframePrint() {
+                    if (printed) return;
+                    printed = true;
+                    try {
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                    } catch (e) { }
+                }
+
+                var imgs = doc.querySelectorAll('img');
+                var pending = 0;
+                for (var i = 0; i < imgs.length; i++) {
+                    if (!imgs[i].complete) {
+                        pending++;
+                        imgs[i].addEventListener('load', function () {
+                            pending--;
+                            if (pending <= 0) setTimeout(triggerIframePrint, 80);
+                        });
+                        imgs[i].addEventListener('error', function () {
+                            pending--;
+                            if (pending <= 0) setTimeout(triggerIframePrint, 80);
+                        });
+                    }
+                }
+                if (pending === 0) {
+                    setTimeout(triggerIframePrint, 120);
+                } else {
+                    setTimeout(triggerIframePrint, 1200);
+                }
+            }
+
+            document.getElementById('btnPrintFront').addEventListener('click', function () {
+                printExactSide('front');
             });
 
             document.getElementById('btnPrintBack').addEventListener('click', function () {
-                applyOffsets();
-                logIdIssue();
-                document.body.classList.remove('printing-front');
-                document.body.classList.add('printing-back');
-                window.print();
+                printExactSide('back');
             });
 
             window.addEventListener('afterprint', function () {
@@ -1217,6 +1299,73 @@
                 modalPreview.style.display = 'none';
                 modalPerson.style.display = 'flex';
             });
+
+            var fuIdPhoto = document.getElementById('fuIdPhoto');
+            var btnUploadIdPhoto = document.getElementById('btnUploadIdPhoto');
+            var lblPhotoUploadStatus = document.getElementById('lblPhotoUploadStatus');
+
+            if (btnUploadIdPhoto && fuIdPhoto) {
+                btnUploadIdPhoto.addEventListener('click', function () {
+                    if (!selectedDetail || !selectedDetail.nic) return;
+                    if (!fuIdPhoto.files || fuIdPhoto.files.length === 0) {
+                        if (lblPhotoUploadStatus) {
+                            lblPhotoUploadStatus.className = 'd-block mt-1 text-danger font-weight-bold';
+                            lblPhotoUploadStatus.textContent = 'Please select a JPG or PNG photo first.';
+                        }
+                        return;
+                    }
+                    var file = fuIdPhoto.files[0];
+                    if (file.size > 2 * 1024 * 1024) {
+                        if (lblPhotoUploadStatus) {
+                            lblPhotoUploadStatus.className = 'd-block mt-1 text-danger font-weight-bold';
+                            lblPhotoUploadStatus.textContent = 'Photo must be 2 MB or smaller.';
+                        }
+                        return;
+                    }
+                    var fd = new FormData();
+                    fd.append('nic', selectedDetail.nic);
+                    fd.append('photo', file);
+                    btnUploadIdPhoto.disabled = true;
+                    if (lblPhotoUploadStatus) {
+                        lblPhotoUploadStatus.className = 'd-block mt-1 text-info font-weight-bold';
+                        lblPhotoUploadStatus.textContent = 'Uploading photo...';
+                    }
+                    fetch('SLCG_Print_ID.aspx?ajax=uploadphoto', { method: 'POST', body: fd })
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            btnUploadIdPhoto.disabled = false;
+                            if (data && data.ok && data.photoDataUri) {
+                                selectedDetail.photoDataUri = data.photoDataUri;
+                                selectedDetail.idCardPhotoUri = data.photoDataUri;
+                                var detPhoto = document.getElementById('detPhoto');
+                                var detNoPhoto = document.getElementById('detNoPhoto');
+                                if (detPhoto && detNoPhoto) {
+                                    detPhoto.src = data.photoDataUri;
+                                    detPhoto.style.display = 'block';
+                                    detNoPhoto.style.display = 'none';
+                                }
+                                renderAllCards();
+                                fuIdPhoto.value = '';
+                                if (lblPhotoUploadStatus) {
+                                    lblPhotoUploadStatus.className = 'd-block mt-1 text-success font-weight-bold';
+                                    lblPhotoUploadStatus.textContent = 'New photo uploaded and applied to ID card preview.';
+                                }
+                            } else {
+                                if (lblPhotoUploadStatus) {
+                                    lblPhotoUploadStatus.className = 'd-block mt-1 text-danger font-weight-bold';
+                                    lblPhotoUploadStatus.textContent = (data && data.error) ? data.error : 'Unable to upload photo.';
+                                }
+                            }
+                        })
+                        .catch(function () {
+                            btnUploadIdPhoto.disabled = false;
+                            if (lblPhotoUploadStatus) {
+                                lblPhotoUploadStatus.className = 'd-block mt-1 text-danger font-weight-bold';
+                                lblPhotoUploadStatus.textContent = 'Upload failed. Please try again.';
+                            }
+                        });
+                });
+            }
 
             txtSearch.addEventListener('input', function () {
                 clearTimeout(timer);

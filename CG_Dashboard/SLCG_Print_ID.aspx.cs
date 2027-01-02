@@ -5,6 +5,8 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
+using System.Web;
 using System.Web.Script.Serialization;
 using QRCoder;
 
@@ -68,6 +70,11 @@ namespace CG_Dashboard
             if (string.Equals(ajax, "logissue", StringComparison.OrdinalIgnoreCase))
             {
                 HandleAjaxLogIssue();
+                return;
+            }
+            if (string.Equals(ajax, "uploadphoto", StringComparison.OrdinalIgnoreCase))
+            {
+                HandleAjaxUploadPhoto();
                 return;
             }
 
@@ -170,7 +177,7 @@ WHERE NATIONAL_ID = @NIC;", con))
                             if (string.IsNullOrEmpty(nameWithInitials)) nameWithInitials = FormatVal(rdr["FULL_NAME"]);
 
                             string rankRate = FormatVal(rdr["RANK_RATE"]);
-                            string sln = FormatVal(rdr["OFFICIAL_NO_Navy"]);
+                            string sln = FormatScgnOfficialNo(rdr["OCGN_SLCG_number"], rdr["OFFICIAL_NO_Navy"]);
                             string natId = FormatVal(rdr["NATIONAL_ID"]);
                             string baseShip = FormatVal(rdr["BASE"]);
                             string blood = FormatVal(rdr["BLOOD_GROUP"]);
@@ -268,11 +275,13 @@ WHERE NATIONAL_ID = @NIC;", con))
                             string nameWithInitials = (FormatVal(rdr["NAME_initial"]) + " " + FormatVal(rdr["NAME_surname"])).Replace("-", "").Trim();
                             if (string.IsNullOrEmpty(nameWithInitials)) nameWithInitials = FormatVal(rdr["FULL_NAME"]);
 
+                            string officialNoQr = FormatScgnOfficialNo(rdr["OCGN_SLCG_number"], rdr["OFFICIAL_NO_Navy"]);
+
                             string qrPayload =
                                 "SRI LANKA COAST GUARD ID\n" +
                                 "Name: " + nameWithInitials + "\n" +
                                 "Rank/Rate: " + FormatVal(rdr["RANK_RATE"]) + "\n" +
-                                "Official No (SLN): " + FormatVal(rdr["OFFICIAL_NO_Navy"]) + "\n" +
+                                "Official No (SCGN): " + officialNoQr + "\n" +
                                 "SLCG Card No: " + cardNo + "\n" +
                                 "NIC: " + FormatVal(rdr["NATIONAL_ID"]) + "\n" +
                                 "Base/Ship: " + FormatVal(rdr["BASE"]) + "\n" +
@@ -496,6 +505,75 @@ ORDER BY SortGroup ASC, IssueID DESC;", con))
             Context.ApplicationInstance.CompleteRequest();
         }
 
+        private void HandleAjaxUploadPhoto()
+        {
+            Response.Clear();
+            Response.ContentType = "application/json; charset=utf-8";
+            var serializer = new JavaScriptSerializer { MaxJsonLength = 10485760 };
+
+            string nic = (Request.Form["nic"] ?? string.Empty).Trim();
+            HttpPostedFile file = Request.Files["photo"];
+            if (string.IsNullOrEmpty(nic) || file == null || file.ContentLength <= 0)
+            {
+                Response.Write(serializer.Serialize(new { ok = false, error = "NIC and photo file are required." }));
+                Response.Flush();
+                Response.SuppressContent = true;
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            if (file.ContentLength > 2 * 1024 * 1024)
+            {
+                Response.Write(serializer.Serialize(new { ok = false, error = "Photo must be 2 MB or smaller." }));
+                Response.Flush();
+                Response.SuppressContent = true;
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            string ext = (Path.GetExtension(file.FileName) ?? string.Empty).ToLowerInvariant();
+            if (ext != ".jpg" && ext != ".jpeg" && ext != ".png")
+            {
+                Response.Write(serializer.Serialize(new { ok = false, error = "Only JPG, JPEG, or PNG photos are allowed." }));
+                Response.Flush();
+                Response.SuppressContent = true;
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            try
+            {
+                string folder = @"C:\Uploads\Photos";
+                Directory.CreateDirectory(folder);
+                string safeNic = Regex.Replace(nic.ToUpperInvariant(), @"[^A-Z0-9_-]", "");
+                string fileName = safeNic + "_" + DateTime.UtcNow.ToString("yyyyMMddHHmmss") + ext;
+                string fullPath = Path.Combine(folder, fileName);
+                file.SaveAs(fullPath);
+
+                using (var con = new SqlConnection(HrmsConnectionString))
+                using (var cmd = new SqlCommand(
+                    "UPDATE dbo.SLCG_Person SET PHOTO_PATH = @PhotoPath WHERE LTRIM(RTRIM(ISNULL(NATIONAL_ID,''))) = @NIC;", con))
+                {
+                    cmd.Parameters.AddWithValue("@PhotoPath", fullPath);
+                    cmd.Parameters.AddWithValue("@NIC", nic);
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                string mime = ext == ".png" ? "image/png" : "image/jpeg";
+                string dataUri = "data:" + mime + ";base64," + Convert.ToBase64String(File.ReadAllBytes(fullPath));
+                Response.Write(serializer.Serialize(new { ok = true, photoDataUri = dataUri }));
+            }
+            catch (Exception ex)
+            {
+                Response.Write(serializer.Serialize(new { ok = false, error = ex.Message }));
+            }
+
+            Response.Flush();
+            Response.SuppressContent = true;
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
         private void HandleAjaxLogIssue()
         {
             Response.Clear();
@@ -615,6 +693,19 @@ END;", con))
             if (bytes == null || bytes.Length == 0) return string.Empty;
             bool isPng = bytes.Length >= 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
             return (isPng ? "data:image/png;base64," : "data:image/jpeg;base64,") + Convert.ToBase64String(bytes);
+        }
+
+        private static string FormatScgnOfficialNo(object scgnObj, object fallbackSlnObj)
+        {
+            string scgn = FormatVal(scgnObj);
+            if (scgn != "-")
+            {
+                if (scgn.StartsWith("SCGN", StringComparison.OrdinalIgnoreCase) ||
+                    scgn.StartsWith("OCGN", StringComparison.OrdinalIgnoreCase))
+                    return scgn;
+                return "SCGN " + scgn;
+            }
+            return FormatVal(fallbackSlnObj);
         }
 
         private static string FormatVal(object val)

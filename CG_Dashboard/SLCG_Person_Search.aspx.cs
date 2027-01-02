@@ -21,7 +21,7 @@ namespace CG_Dashboard
             ?? string.Empty;
 
         protected bool CanEditPersonnel =>
-            SLCG_User_Registration_Quick_Access.CanUseFeature(Session["NIC_Number"] as string, "register");
+            SLCG_User_Registration_Quick_Access.CanUseFeature(Session["NIC_Number"] as string, "edit_person");
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -83,10 +83,11 @@ namespace CG_Dashboard
             string search = (Request.QueryString["q"] ?? string.Empty).Trim();
             string category = (Request.QueryString["cat"] ?? string.Empty).Trim();
             string baseShip = (Request.QueryString["base"] ?? string.Empty).Trim();
+            string avail = (Request.QueryString["avail"] ?? string.Empty).Trim();
 
             try
             {
-                var dt = QueryPersonnelTable(search, category, baseShip);
+                var dt = QueryPersonnelTable(search, category, baseShip, avail);
                 var rows = new List<Dictionary<string, string>>(dt.Rows.Count);
                 foreach (DataRow r in dt.Rows)
                 {
@@ -127,7 +128,7 @@ namespace CG_Dashboard
                 using (var cmd = new SqlCommand(@"
 SELECT TOP 1
     NATIONAL_ID, NIC_OLD, OFFICIAL_NO_Navy, PersonType, RANK_RATE,
-    NAME_initial, FIRST_NAME, NAME_surname, FULL_NAME, GENDER, BASE,
+    NAME_initial, FIRST_NAME, NAME_surname, FULL_NAME, GENDER, BASE, AVAILABILITY,
     DATE_OF_BIRTH, BLOOD_GROUP, HEIGHT, EYE_COLOR, IdentificationMarks,
     PERMANENT_ADDRESS, NEAREST_TOWN, EMAIL_ADDRESS, PHOTO_PATH, HRMS_PHOTO,
     COALESCE(NULLIF(LTRIM(RTRIM(CONTACT_NUMBERS)), ''), NULLIF(LTRIM(RTRIM(mobile)), ''), NULLIF(LTRIM(RTRIM(PERMANENT_TELEPHONE)), '')) AS AllContacts
@@ -216,7 +217,7 @@ WHERE NATIONAL_ID = @NIC;", con))
             }
         }
 
-        private DataTable QueryPersonnelTable(string search, string category, string baseShip)
+        private DataTable QueryPersonnelTable(string search, string category, string baseShip, string availability = "")
         {
             var dt = new DataTable();
             using (var con = new SqlConnection(HrmsConnectionString))
@@ -234,6 +235,9 @@ SELECT TOP 100
 FROM dbo.SLCG_Person
 WHERE (@Category = '' OR UPPER(LTRIM(RTRIM(ISNULL(PersonType, '')))) = @Category)
   AND (@BaseShip = '' OR UPPER(LTRIM(RTRIM(ISNULL(BASE, '')))) = UPPER(@BaseShip))
+  AND (@Availability = ''
+       OR (@Availability = 'ACTIVE' AND UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY, '')))) IN ('ON STATION', 'ACTIVE', 'AVAILABLE'))
+       OR (@Availability = 'INACTIVE' AND UPPER(LTRIM(RTRIM(ISNULL(AVAILABILITY, '')))) NOT IN ('ON STATION', 'ACTIVE', 'AVAILABLE')))
   AND (@Search = ''
        OR NATIONAL_ID LIKE '%' + @Search + '%'
        OR ISNULL(NIC_OLD, '') LIKE '%' + @Search + '%'
@@ -246,6 +250,7 @@ ORDER BY NATIONAL_ID DESC;", con))
             {
                 cmd.Parameters.AddWithValue("@Category", category ?? string.Empty);
                 cmd.Parameters.AddWithValue("@BaseShip", baseShip ?? string.Empty);
+                cmd.Parameters.AddWithValue("@Availability", (availability ?? string.Empty).Trim().ToUpperInvariant());
                 cmd.Parameters.AddWithValue("@Search", search ?? string.Empty);
                 using (var da = new SqlDataAdapter(cmd))
                 {
@@ -268,10 +273,11 @@ ORDER BY NATIONAL_ID DESC;", con))
             string search = (txtSearch.Text ?? string.Empty).Trim();
             string category = (ddlCategory.SelectedValue ?? string.Empty).Trim();
             string baseShip = (ddlBaseShip.SelectedValue ?? string.Empty).Trim();
+            string avail = (ddlAvailability.SelectedValue ?? string.Empty).Trim();
 
             try
             {
-                var dt = QueryPersonnelTable(search, category, baseShip);
+                var dt = QueryPersonnelTable(search, category, baseShip, avail);
                 gvPersonnel.DataSource = dt;
                 gvPersonnel.DataBind();
                 lblResultCount.Text = dt.Rows.Count + (dt.Rows.Count == 100 ? "+ records (Top 100)" : " records");
@@ -294,6 +300,7 @@ ORDER BY NATIONAL_ID DESC;", con))
         {
             txtSearch.Text = string.Empty;
             if (ddlCategory.Items.Count > 0) ddlCategory.SelectedIndex = 0;
+            if (ddlAvailability.Items.Count > 0) ddlAvailability.SelectedIndex = 0;
             if (ddlBaseShip.Items.Count > 0) ddlBaseShip.SelectedIndex = 0;
             HideStatus();
             BindPersonnel();
@@ -402,7 +409,7 @@ ORDER BY NATIONAL_ID DESC;", con))
                 using (var cmd = new SqlCommand(@"
 SELECT TOP 1
     NATIONAL_ID, NIC_OLD, OFFICIAL_NO_Navy, PersonType, RANK_RATE,
-    NAME_initial, FIRST_NAME, NAME_surname, FULL_NAME, GENDER, BASE,
+    NAME_initial, FIRST_NAME, NAME_surname, FULL_NAME, GENDER, BASE, AVAILABILITY,
     DATE_OF_BIRTH, BLOOD_GROUP, HEIGHT, EYE_COLOR, IdentificationMarks,
     PERMANENT_ADDRESS, NEAREST_TOWN, EMAIL_ADDRESS,
     COALESCE(NULLIF(LTRIM(RTRIM(CONTACT_NUMBERS)), ''), NULLIF(LTRIM(RTRIM(mobile)), ''), NULLIF(LTRIM(RTRIM(PERMANENT_TELEPHONE)), '')) AS AllContacts
@@ -428,6 +435,7 @@ WHERE NATIONAL_ID = @NIC;", con))
                         SelectDropdownValue(ddlEditBase, Convert.ToString(rdr["BASE"]));
                         SelectDropdownValue(ddlEditBlood, Convert.ToString(rdr["BLOOD_GROUP"]));
                         SelectDropdownValue(ddlEditGender, Convert.ToString(rdr["GENDER"]));
+                        SelectDropdownValue(ddlEditAvailability, Convert.ToString(rdr["AVAILABILITY"]));
 
                         hfEditOriginalNic.Value = Convert.ToString(rdr["NATIONAL_ID"])?.Trim();
                         txtEditNIC.Text = hfEditOriginalNic.Value;
@@ -508,6 +516,7 @@ WHERE NATIONAL_ID = @NIC;", con))
             string surname = (txtEditSurname.Text ?? string.Empty).Trim().ToUpperInvariant();
             string fullName = (txtEditFullName.Text ?? string.Empty).Trim().ToUpperInvariant();
             string gender = (ddlEditGender.SelectedValue ?? "MALE").Trim().ToUpperInvariant();
+            string availability = (ddlEditAvailability.SelectedValue ?? "ON STATION").Trim().ToUpperInvariant();
             string dobStr = (txtEditDOB.Text ?? string.Empty).Trim();
             string blood = (ddlEditBlood.SelectedValue ?? string.Empty).Trim().ToUpperInvariant();
             string heightStr = (txtEditHeight.Text ?? string.Empty).Trim();
@@ -594,6 +603,7 @@ SET NATIONAL_ID = @NewNIC,
     GENDER = @Gender,
     BASE = @BaseShip,
     Station = @BaseShip,
+    AVAILABILITY = @Availability,
     DATE_OF_BIRTH = @DOB,
     BLOOD_GROUP = @Blood,
     HEIGHT = @Height,
@@ -619,6 +629,7 @@ WHERE NATIONAL_ID = @OriginalNIC;", con))
                     cmd.Parameters.AddWithValue("@FullName", Truncate(fullName, 800));
                     cmd.Parameters.AddWithValue("@Gender", Truncate(gender, 10));
                     cmd.Parameters.AddWithValue("@BaseShip", Truncate(baseShip, 50));
+                    cmd.Parameters.AddWithValue("@Availability", Truncate(availability, 20));
                     cmd.Parameters.AddWithValue("@DOB", dobVal);
                     cmd.Parameters.AddWithValue("@Blood", string.IsNullOrEmpty(blood) ? (object)DBNull.Value : Truncate(blood, 10));
                     cmd.Parameters.AddWithValue("@Height", heightVal);
@@ -661,7 +672,7 @@ WHERE NATIONAL_ID = @OriginalNIC;", con))
                 using (var cmd = new SqlCommand(@"
 SELECT TOP 1
     NATIONAL_ID, NIC_OLD, OFFICIAL_NO_Navy, PersonType, RANK_RATE,
-    NAME_initial, FIRST_NAME, NAME_surname, FULL_NAME, GENDER, BASE,
+    NAME_initial, FIRST_NAME, NAME_surname, FULL_NAME, GENDER, BASE, AVAILABILITY,
     DATE_OF_BIRTH, BLOOD_GROUP, HEIGHT, EYE_COLOR, IdentificationMarks,
     PERMANENT_ADDRESS, NEAREST_TOWN, EMAIL_ADDRESS, PHOTO_PATH, HRMS_PHOTO,
     COALESCE(NULLIF(LTRIM(RTRIM(CONTACT_NUMBERS)), ''), NULLIF(LTRIM(RTRIM(mobile)), ''), NULLIF(LTRIM(RTRIM(PERMANENT_TELEPHONE)), '')) AS AllContacts

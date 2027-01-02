@@ -121,5 +121,23 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID('dbo.SLCG_Availability_History', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SLCG_Availability_History (
+        HistoryID INT IDENTITY(1,1) PRIMARY KEY,
+        NATIONAL_ID VARCHAR(30) NOT NULL,
+        OfficialNo VARCHAR(30) NULL,
+        FullName VARCHAR(200) NULL,
+        RankRate VARCHAR(50) NULL,
+        BaseShip VARCHAR(50) NULL,
+        AvailabilityStatus VARCHAR(30) NOT NULL,
+        Reason NVARCHAR(300) NOT NULL,
+        MarkedByNIC VARCHAR(30) NULL,
+        MarkedUtc DATETIME2 NOT NULL CONSTRAINT DF_SLCG_Avail_MarkedUtc DEFAULT SYSUTCDATETIME()
+    );
+    CREATE INDEX IX_SLCG_Avail_History_NIC ON dbo.SLCG_Availability_History (NATIONAL_ID, HistoryID DESC);
+END;
+GO
+
 PRINT 'Remote_Sync_SLCG_HRMS completed successfully.';
 GO
